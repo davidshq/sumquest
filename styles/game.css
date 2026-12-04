@@ -245,6 +245,18 @@ input.vertex::placeholder {
   background: #172438;
   border: 2px solid #e9bc68;
 }
+/* On-screen number pad, shown on phones instead of the system keyboard. */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.keypad button {
+  min-height: 52px;
+  font-size: 24px;
+  font-weight: 700;
+}
 #message {
   min-height: 30px;
   margin: 12px 0;

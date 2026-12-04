@@ -27,6 +27,11 @@ const RANKS = [
 const LAST_REALM = realms.length - 1;
 
 const byId = (id) => document.getElementById(id);
+// Phones get an on-screen number pad: the system keyboard would cover the board.
+const phoneQuery = matchMedia('(pointer: coarse) and (max-width: 600px)');
+const inputMode = () => (phoneQuery.matches ? 'none' : 'numeric');
+// The field the number pad types into: the answer or a scratch corner.
+let padTarget = 'answerInput';
 let profile = profiles()[0];
 let state;
 
@@ -168,7 +173,7 @@ function renderBoard() {
       (focusCorners.includes(corner) ? ' hl' : '') +
       (puzzle.target.includes(corner) ? ' target' : '');
     html += puzzle.unknown.includes(corner)
-      ? `<input id="corner${corner}" class="${className}" style="${style}" inputmode="numeric" maxlength="3" value="${digitsOnly(state.scratch[corner], 3)}" placeholder="${puzzle.letters[corner] || '?'}" aria-label="${describeCorner(puzzle, corner)}, optional scratch work">`
+      ? `<input id="corner${corner}" class="${className}" style="${style}" inputmode="${inputMode()}" maxlength="3" value="${digitsOnly(state.scratch[corner], 3)}" placeholder="${puzzle.letters[corner] || '?'}" aria-label="${describeCorner(puzzle, corner)}, optional scratch work">`
       : `<div class="${className}" style="${style}" aria-hidden="true">${puzzle.values[corner]}</div>`;
   });
   byId('board').innerHTML = html;
@@ -176,6 +181,7 @@ function renderBoard() {
   for (const corner of puzzle.unknown) {
     const input = byId('corner' + corner);
     input.onfocus = () => {
+      padTarget = input.id;
       input.select();
       play('click');
     };
@@ -279,6 +285,8 @@ function render() {
   const arriving = state.arrival !== null && !awaitingTreasure;
   byId('answerInput').value = state.answer;
   byId('answerInput').disabled = state.done;
+  byId('answerInput').inputMode = inputMode();
+  byId('keypad').hidden = !phoneQuery.matches || state.done;
   byId('check').hidden = state.done;
   byId('next').hidden = !state.done || awaitingTreasure;
   byId('reward').hidden = !awaitingTreasure;
@@ -361,11 +369,31 @@ byId('answerForm').onsubmit = (event) => {
   event.preventDefault();
   checkAnswer();
 };
+byId('answerInput').onfocus = () => {
+  padTarget = 'answerInput';
+};
 byId('answerInput').oninput = () => {
   state.answer = digitsOnly(byId('answerInput').value, 4);
   byId('answerInput').value = state.answer;
   persist();
 };
+function pressKey(key) {
+  if (key === 'check') {
+    checkAnswer();
+    return;
+  }
+  const field = byId(padTarget) ?? byId('answerInput');
+  if (field.disabled) return;
+  field.value = key === 'back' ? field.value.slice(0, -1) : field.value + key;
+  // Reuse the field's own input handler to clean and save the value.
+  field.dispatchEvent(new Event('input'));
+}
+for (const key of byId('keypad').querySelectorAll('button')) {
+  // Keep focus (and the highlighted field) where it is while tapping keys.
+  key.onpointerdown = (event) => event.preventDefault();
+  key.onclick = () => pressKey(key.dataset.key);
+}
+phoneQuery.addEventListener('change', render);
 byId('claim').onclick = byId('chest').onclick = claimTreasure;
 for (const hero of ['warrior', 'princess'])
   byId(hero).onclick = () => {
