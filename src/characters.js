@@ -23,8 +23,11 @@ export const icons = {
   princess: ['🪄', '👗', '💎', '🧣', '👑', '🐉'],
 };
 
-/** SVG markup for the hero, layered with each earned reward. */
-export function avatar(hero, earned) {
+/**
+ * SVG markup for the hero, layered with each earned reward. `id` prefixes the
+ * gradient id so two avatars on one page don't share (and clash on) it.
+ */
+export function avatar(hero, earned, id = 'hero') {
   const isWarrior = hero === 'warrior';
   const has = (reward) => earned.includes(reward);
 
@@ -45,7 +48,7 @@ export function avatar(hero, earned) {
   // Princess: gown that changes colour with the royal dress (reward 1).
   const body = isWarrior
     ? `
-    <path d="M65 94H115L126 151L91 165L54 151Z" fill="${has(2) ? 'url(#metal)' : '#588b86'}" stroke="#334c5f" stroke-width="2"/>
+    <path d="M65 94H115L126 151L91 165L54 151Z" fill="${has(2) ? `url(#${id}-metal)` : '#588b86'}" stroke="#334c5f" stroke-width="2"/>
     <path d="M58 141H122V151H58Z" fill="#6b4937"/>
     <rect x="83" y="139" width="15" height="14" rx="2" fill="#e6bc5f"/>`
     : `
@@ -70,7 +73,7 @@ export function avatar(hero, earned) {
     : isWarrior
       ? `
     <g transform="rotate(16 140 143)">
-      <path d="M136 137V59L143 47L150 59V137Z" fill="url(#metal)"/>
+      <path d="M136 137V59L143 47L150 59V137Z" fill="url(#${id}-metal)"/>
       <rect x="127" y="132" width="32" height="7" rx="3" fill="#e6b65b"/>
       <rect x="139" y="139" width="8" height="24" rx="3" fill="#76533b"/>
     </g>`
@@ -104,9 +107,9 @@ export function avatar(hero, earned) {
   // Layers are drawn back to front.
   return `<svg viewBox="0 0 180 220" role="img" aria-label="${hero} with ${earned.length} rewards">
     <defs>
-      <linearGradient id="metal"><stop stop-color="#e2eff8"/><stop offset="1" stop-color="#718ba8"/></linearGradient>
+      <linearGradient id="${id}-metal"><stop stop-color="#e2eff8"/><stop offset="1" stop-color="#718ba8"/></linearGradient>
     </defs>
-    <circle cx="90" cy="100" r="82" fill="#e5c16a" opacity=".1"/>
+    <circle cx="90" cy="100" r="82" fill="#b18cf2" opacity=".1"/>
     <ellipse cx="90" cy="204" rx="60" ry="8" fill="#101929"/>
     ${cape}${legs}${longHair}${arms}${body}${head}${headwear}${weapon}${shield}${necklace}${dragon}
   </svg>`;

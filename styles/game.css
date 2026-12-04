@@ -77,6 +77,12 @@ button.gold {
   border-color: #cba755;
   color: #ffe2a1;
 }
+/* Gold is kept for target numbers; treasure and rewards use violet. */
+button.treasure {
+  background: #3f2f66;
+  border-color: #b18cf2;
+  color: #ece3ff;
+}
 button:focus-visible,
 input:focus-visible {
   outline: 3px solid #fff;
@@ -117,9 +123,13 @@ section {
   color: #c5d4e6;
 }
 .item.earned {
-  background: #51432a;
-  border-color: #cfad63;
-  color: #ffe5a6;
+  background: #3b2d5e;
+  border-color: #b18cf2;
+  color: #e7dcff;
+}
+#rank,
+#reward small {
+  color: #cdb6ff;
 }
 .item span {
   display: block;
@@ -134,7 +144,7 @@ section {
 }
 .track div {
   height: 100%;
-  background: #e8c26e;
+  background: #b18cf2;
   transition: width 0.3s;
 }
 .muted,
@@ -273,8 +283,8 @@ footer {
 }
 #reward {
   text-align: center;
-  background: radial-gradient(ellipse at top, #70572b, #2a2945 70%);
-  border: 1px solid #e7c16b;
+  background: radial-gradient(ellipse at top, #4d3a7a, #2a2945 70%);
+  border: 1px solid #b18cf2;
   padding: 25px;
 }
 #chest {
