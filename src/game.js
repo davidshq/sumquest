@@ -1,0 +1,446 @@
+import {
+  makePuzzle,
+  regionTotals,
+  answerFor,
+  topics,
+  realms,
+  instructions,
+  BOARD_WIDTH,
+} from './puzzles.js';
+import { tutorialSteps } from './tutorials.js';
+import { avatar, rewards, icons } from './characters.js';
+import { play as playSound } from './audio.js';
+import { load, save, profiles, addProfile } from './storage.js';
+import { freshState, normalize, ROUNDS } from './state.js';
+import { scene, realmStories } from './scenes.js';
+
+// Rank title by number of treasures earned.
+const RANKS = [
+  'NOVICE ADVENTURER',
+  'EXPLORER',
+  'GUARDIAN',
+  'CHAMPION',
+  'MASTER HERO',
+  'LEGENDARY HERO',
+  'DRAGON HERO',
+];
+const LAST_REALM = realms.length - 1;
+
+const byId = (id) => document.getElementById(id);
+let profile = profiles()[0];
+let state;
+
+const play = (sound) => playSound(sound, state.sound);
+const digitsOnly = (value, maxLength) =>
+  String(value ?? '')
+    .replace(/\D/g, '')
+    .slice(0, maxLength);
+const listWords = (words) =>
+  words.length < 2
+    ? words.join('')
+    : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
+
+function persist() {
+  byId('saveStatus').textContent = save(profile, state)
+    ? '✓ Adventure saved on this device'
+    : 'Progress retained for this session only.';
+}
+
+function showMessage(text, className = '') {
+  byId('message').textContent = text;
+  byId('message').className = className;
+}
+
+function currentSteps() {
+  return tutorialSteps(state.puzzle, state.realm);
+}
+
+function startPuzzle() {
+  state.puzzle = makePuzzle(
+    state.realm,
+    state.bonus ? state.round + ROUNDS : state.round,
+  );
+  state.scratch = {};
+  state.answer = '';
+  state.done = false;
+  // The guided tutorial opens by itself on each realm's first challenge.
+  state.tutorialStep = state.round === 0 && !state.bonus ? 0 : -1;
+  showMessage('');
+  render();
+}
+
+function switchProfile(name) {
+  profile = name;
+  state = normalize(load(name));
+  if (!state.puzzle) startPuzzle();
+  else {
+    render();
+    showMessage(state.done ? '★ Challenge complete!' : '', 'ok');
+  }
+}
+
+const firstUnclearedRound = (realm) =>
+  [0, 1, 2].find((round) => !state.cleared[realm].includes(round)) ?? 0;
+
+const hasUnsavedWork = () =>
+  !state.done &&
+  (state.answer !== '' || Object.values(state.scratch).some(Boolean));
+
+function renderHero() {
+  const { hero, earned, realm } = state;
+  byId('avatar').innerHTML = avatar(hero, earned);
+  byId('heroName').textContent =
+    (hero === 'warrior' ? 'Warrior' : 'Princess') + ' of the Realms';
+  byId('rank').textContent = RANKS[earned.length];
+  for (const choice of ['warrior', 'princess']) {
+    byId(choice).className = hero === choice ? 'primary' : '';
+    byId(choice).setAttribute('aria-pressed', String(hero === choice));
+  }
+  byId('items').innerHTML = rewards[hero]
+    .map((name, index) => {
+      const isEarned = earned.includes(index);
+      return `<div class="item ${isEarned ? 'earned' : ''}"><span>${isEarned ? icons[hero][index] : '🔒'}</span>${name}</div>`;
+    })
+    .join('');
+
+  const cleared = state.cleared[realm].length;
+  const left = Math.max(0, ROUNDS - cleared);
+  byId('rewardProgress').style.width =
+    Math.min(100, (cleared / ROUNDS) * 100) + '%';
+  byId('rewardGoal').textContent = earned.includes(realm)
+    ? 'Realm treasure collected!'
+    : `${left} more ${left === 1 ? 'challenge' : 'challenges'} to unlock ${rewards[hero][realm]}.`;
+}
+
+function describeCorner(puzzle, corner) {
+  const letter = puzzle.letters[corner];
+  const parts = [`Corner ${corner + 1}`];
+  if (!puzzle.unknown.includes(corner))
+    parts.push(`given ${puzzle.values[corner]}`);
+  else parts.push(letter ? `unknown ${letter}` : 'unknown');
+  if (puzzle.target.includes(corner)) parts.push('gold target');
+  return parts.join(', ');
+}
+
+// Text version of the board for screen readers; the SVG itself is hidden
+// from assistive technology.
+function describeBoard(puzzle, totals) {
+  const corners = puzzle.positions.map(
+    (_, corner) => `<li>${describeCorner(puzzle, corner)}</li>`,
+  );
+  const regions = puzzle.regions.map((regionCorners, index) => {
+    const names = listWords(regionCorners.map((corner) => corner + 1));
+    return `<li>Region ${index + 1}: corners ${names} add up to ${totals[index]}</li>`;
+  });
+  return `<div class="sr-only"><p>Puzzle board.</p><ul>${corners.join('')}</ul><ul>${regions.join('')}</ul></div>`;
+}
+
+function renderBoard() {
+  const puzzle = state.puzzle;
+  const totals = regionTotals(puzzle);
+  const step = state.done ? null : currentSteps()[state.tutorialStep];
+  const focusCorners = step?.focusCorners ?? [];
+  const focusRegions = step?.focusRegions ?? [];
+  const width = BOARD_WIDTH;
+  const height = puzzle.height;
+
+  byId('board').style.aspectRatio = `${width}/${height}`;
+  let html = describeBoard(puzzle, totals);
+  html += `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">`;
+  puzzle.regions.forEach((corners, index) => {
+    const points = corners
+      .map((corner) => puzzle.positions[corner].join(','))
+      .join(' ');
+    const [labelX, labelY] = puzzle.labels[index];
+    const focused = focusRegions.includes(index);
+    const fill = state.done ? '#215c48' : focused ? '#294b69' : '#24364f';
+    html +=
+      `<polygon points="${points}" fill="${fill}" stroke="${focused ? '#8ddcff' : '#8da6bf'}" stroke-width="${focused ? 2.6 : 1.5}"/>` +
+      `<text x="${labelX}" y="${labelY - 7}" text-anchor="middle" font-size="10" font-weight="bold" fill="#c8d9ed">SUM</text>` +
+      `<text x="${labelX}" y="${labelY + 21}" text-anchor="middle" font-size="28" font-weight="bold" fill="#fff0b9">${totals[index]}</text>`;
+  });
+  html += '</svg>';
+
+  puzzle.positions.forEach(([x, y], corner) => {
+    const style = `left:${(x / width) * 100}%;top:${(y / height) * 100}%`;
+    const className =
+      'vertex' +
+      (focusCorners.includes(corner) ? ' hl' : '') +
+      (puzzle.target.includes(corner) ? ' target' : '');
+    html += puzzle.unknown.includes(corner)
+      ? `<input id="corner${corner}" class="${className}" style="${style}" inputmode="numeric" maxlength="3" value="${digitsOnly(state.scratch[corner], 3)}" placeholder="${puzzle.letters[corner] || '?'}" aria-label="${describeCorner(puzzle, corner)}, optional scratch work">`
+      : `<div class="${className}" style="${style}" aria-hidden="true">${puzzle.values[corner]}</div>`;
+  });
+  byId('board').innerHTML = html;
+
+  for (const corner of puzzle.unknown) {
+    const input = byId('corner' + corner);
+    input.onfocus = () => {
+      input.select();
+      play('click');
+    };
+    input.oninput = () => {
+      input.value = digitsOnly(input.value, 3);
+      state.scratch[corner] = input.value;
+      persist();
+    };
+    input.onkeydown = (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+      }
+    };
+  }
+}
+
+function renderRealmButtons() {
+  byId('stages').replaceChildren();
+  topics.forEach((topic, realm) => {
+    const button = document.createElement('button');
+    button.textContent = `${state.earned.includes(realm) ? '★ ' : ''}${realm + 1}. ${topic}`;
+    button.className = state.realm === realm ? 'active' : '';
+    if (state.realm === realm) button.setAttribute('aria-current', 'true');
+    button.disabled = state.pending !== null;
+    button.onclick = () => {
+      if (
+        hasUnsavedWork() &&
+        !confirm(
+          'Leave this puzzle? Your answer and scratch work will be erased.',
+        )
+      )
+        return;
+      play('click');
+      const arriving = realm !== state.realm;
+      state.realm = realm;
+      state.round = firstUnclearedRound(realm);
+      state.bonus = false;
+      if (arriving) state.arrival = realm;
+      startPuzzle();
+      if (arriving) byId('arrivalContinue').focus();
+    };
+    byId('stages').append(button);
+  });
+}
+
+function renderTutorial() {
+  const steps = currentSteps();
+  const step = steps[state.tutorialStep];
+  byId('tutorial').hidden = !step || state.done;
+  if (!step) return;
+  byId('stepCount').textContent =
+    `GUIDED TUTORIAL · ${state.tutorialStep + 1} OF ${steps.length}`;
+  byId('stepTitle').textContent = step.title;
+  byId('stepText').textContent = step.text;
+  byId('equation').textContent = step.equation;
+  byId('prev').disabled = state.tutorialStep === 0;
+  byId('forward').textContent =
+    state.tutorialStep === steps.length - 1 ? 'Try it myself →' : 'Next step →';
+}
+
+// The banner only changes with the realm, so redraw it only then.
+function renderBanner() {
+  const banner = byId('realmBanner');
+  if (banner.dataset.realm === String(state.realm)) return;
+  banner.dataset.realm = String(state.realm);
+  banner.innerHTML = scene(state.realm, 'banner', { banner: true });
+}
+
+function renderArrival() {
+  const realm = state.arrival;
+  byId('arrivalScene').innerHTML = scene(realm, 'arrival', {
+    label: `${realms[realm]} illustration`,
+  });
+  byId('arrivalStep').textContent =
+    `REALM ${realm + 1} OF ${realms.length} · ${topics[realm].toUpperCase()}`;
+  byId('arrivalTitle').textContent = realms[realm];
+  byId('arrivalText').textContent = realmStories[realm];
+}
+
+function render() {
+  renderHero();
+  byId('sound').textContent = state.sound ? '🔊' : '🔇';
+  byId('sound').setAttribute('aria-pressed', String(state.sound));
+  byId('level').textContent = `${state.realm + 1} / ${realms.length}`;
+  byId('xp').textContent = state.xp + ' XP';
+  byId('solved').textContent = state.solved;
+  renderRealmButtons();
+  byId('heading').textContent = topics[state.realm];
+  byId('challenge').textContent =
+    realms[state.realm].toUpperCase() +
+    ' · ' +
+    (state.bonus
+      ? 'BONUS PRACTICE'
+      : `CHALLENGE ${state.round + 1} OF ${ROUNDS}`);
+  byId('instructions').textContent = instructions[state.realm];
+  renderTutorial();
+
+  const awaitingTreasure = state.pending !== null;
+  // A treasure is always opened before the next realm's scene is shown.
+  const arriving = state.arrival !== null && !awaitingTreasure;
+  byId('answerInput').value = state.answer;
+  byId('answerInput').disabled = state.done;
+  byId('check').hidden = state.done;
+  byId('next').hidden = !state.done || awaitingTreasure;
+  byId('reward').hidden = !awaitingTreasure;
+  byId('arrival').hidden = !arriving;
+  byId('playArea').hidden = awaitingTreasure || arriving;
+  if (arriving) renderArrival();
+  renderBanner();
+  if (awaitingTreasure) {
+    byId('rewardTitle').textContent = realms[state.pending] + ' conquered!';
+    byId('rewardText').textContent =
+      'A new ' +
+      rewards[state.hero][state.pending].toLowerCase() +
+      ' awaits your hero.';
+  }
+  renderBoard();
+  persist();
+}
+
+function checkAnswer() {
+  if (state.done || !state.answer) return;
+  if (Number(state.answer) !== answerFor(state.puzzle)) {
+    play('bad');
+    showMessage('Not quite. Try again!', 'bad');
+    byId('answerInput').select();
+    return;
+  }
+  state.done = true;
+  state.xp += 100;
+  state.solved++;
+  const cleared = state.cleared[state.realm];
+  // Bonus practice rounds don't count toward a realm's three challenges.
+  if (!state.bonus && !cleared.includes(state.round)) cleared.push(state.round);
+  if (cleared.length >= ROUNDS && !state.earned.includes(state.realm)) {
+    state.pending = state.realm;
+    play('treasure');
+  } else play('win');
+  render();
+  showMessage('★ Correct! +100 XP', 'ok');
+}
+
+function claimTreasure() {
+  if (state.pending === null) return;
+  const realm = state.pending;
+  if (!state.earned.includes(realm)) state.earned.push(realm);
+  state.pending = null;
+  play('treasure');
+  render();
+  showMessage('Treasure unlocked: ' + rewards[state.hero][realm] + '!', 'ok');
+}
+
+function nextPuzzle() {
+  if (!state.done || state.pending !== null) return;
+  state.round++;
+  let arriving = false;
+  if (state.round >= ROUNDS) {
+    state.round = 0;
+    if (state.realm < LAST_REALM) {
+      state.realm++;
+      state.arrival = state.realm;
+      arriving = true;
+    } else state.bonus = true;
+  }
+  startPuzzle();
+  if (arriving) byId('arrivalContinue').focus();
+}
+
+function enterRealm() {
+  state.arrival = null;
+  play('click');
+  render();
+  byId('heading').focus();
+}
+
+function setTutorialStep(step) {
+  state.tutorialStep = step;
+  render();
+}
+
+byId('answerForm').onsubmit = (event) => {
+  event.preventDefault();
+  checkAnswer();
+};
+byId('answerInput').oninput = () => {
+  state.answer = digitsOnly(byId('answerInput').value, 4);
+  byId('answerInput').value = state.answer;
+  persist();
+};
+byId('claim').onclick = byId('chest').onclick = claimTreasure;
+for (const hero of ['warrior', 'princess'])
+  byId(hero).onclick = () => {
+    state.hero = hero;
+    play('click');
+    render();
+  };
+byId('teach').onclick = () => {
+  if (state.done) return;
+  play('hint');
+  setTutorialStep(0);
+};
+byId('hint').onclick = () => {
+  if (state.done) return;
+  play('hint');
+  setTutorialStep(Math.min(state.tutorialStep + 1, currentSteps().length - 1));
+};
+byId('prev').onclick = () =>
+  setTutorialStep(Math.max(0, state.tutorialStep - 1));
+byId('forward').onclick = () =>
+  setTutorialStep(
+    state.tutorialStep + 1 >= currentSteps().length
+      ? -1
+      : state.tutorialStep + 1,
+  );
+byId('close').onclick = () => setTutorialStep(-1);
+byId('clearScratch').onclick = () => {
+  state.scratch = {};
+  renderBoard();
+  persist();
+};
+byId('next').onclick = nextPuzzle;
+byId('arrivalContinue').onclick = enterRealm;
+byId('sound').onclick = () => {
+  state.sound = !state.sound;
+  play('win');
+  render();
+};
+byId('menu').onclick = () => {
+  byId('menuBox').hidden = !byId('menuBox').hidden;
+};
+byId('resume').onclick = () => {
+  byId('menuBox').hidden = true;
+};
+byId('restart').onclick = () => {
+  if (confirm('Start a new adventure? This resets this player’s progress.')) {
+    state = freshState();
+    byId('menuBox').hidden = true;
+    startPuzzle();
+  }
+};
+
+function renderProfileList() {
+  const select = byId('profile');
+  select.replaceChildren();
+  for (const name of profiles()) {
+    const option = document.createElement('option');
+    option.value = option.textContent = name;
+    select.append(option);
+  }
+  select.value = profile;
+}
+byId('profile').onchange = () => switchProfile(byId('profile').value);
+byId('addProfile').onclick = () => {
+  const name = prompt('Player nickname (stored only on this device)')
+    ?.trim()
+    .slice(0, 40);
+  if (name) {
+    addProfile(name);
+    switchProfile(name);
+    renderProfileList();
+  }
+};
+
+renderProfileList();
+switchProfile(profile);
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js').catch(() => {});

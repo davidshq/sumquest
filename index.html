@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101c2c" />
+    <title>SumQuest — Heroes of the Six Realms</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles/game.css" />
+  </head>
+  <body>
+    <main id="game">
+      <header>
+        <div>
+          <small>HEROES OF THE SIX REALMS</small>
+          <h1>SumQuest</h1>
+        </div>
+        <div class="row">
+          <button id="sound" aria-label="Sound">🔊</button
+          ><button id="menu">Game menu</button>
+        </div>
+      </header>
+      <section id="menuBox" hidden>
+        <h2>Game menu</h2>
+        <label
+          >Player
+          <select id="profile"></select></label
+        ><button id="addProfile">New player</button
+        ><button id="resume">Resume</button
+        ><button id="restart">Start over</button>
+      </section>
+      <section class="hero" id="heroCard">
+        <div id="avatar"></div>
+        <div>
+          <small id="rank"></small>
+          <h2 id="heroName"></h2>
+          <div class="row">
+            <button id="warrior">⚔ Warrior</button
+            ><button id="princess">♛ Princess</button>
+          </div>
+          <div id="items" class="items"></div>
+          <div class="track"><div id="rewardProgress"></div></div>
+          <div id="rewardGoal" class="muted"></div>
+        </div>
+      </section>
+      <div class="stats">
+        <div>REALM<strong id="level"></strong></div>
+        <div>EXPERIENCE<strong id="xp"></strong></div>
+        <div>SOLVED<strong id="solved"></strong></div>
+      </div>
+      <nav id="stages" aria-label="Realms"></nav>
+      <section id="reward" hidden>
+        <small>REALM COMPLETE!</small>
+        <h2 id="rewardTitle"></h2>
+        <button id="chest" aria-label="Open treasure chest">🎁</button>
+        <p id="rewardText"></p>
+        <button id="claim" class="gold">Open treasure chest</button>
+      </section>
+      <section id="arrival" aria-labelledby="arrivalTitle" hidden>
+        <div id="arrivalScene" class="scene"></div>
+        <small id="arrivalStep"></small>
+        <h2 id="arrivalTitle"></h2>
+        <p id="arrivalText"></p>
+        <button id="arrivalContinue" class="primary">
+          Begin the challenges →
+        </button>
+      </section>
+      <div id="playArea">
+        <div id="realmBanner" class="banner" aria-hidden="true"></div>
+        <section>
+          <small id="challenge"></small>
+          <h2 id="heading" tabindex="-1"></h2>
+          <p id="instructions"></p>
+          <div class="row">
+            <button id="teach" class="primary">🎓 Teach me</button
+            ><button id="hint" class="gold">💡 Hint</button>
+          </div>
+        </section>
+        <section id="tutorial" aria-live="polite" hidden>
+          <header>
+            <small id="stepCount"></small
+            ><button id="close" aria-label="Close tutorial">×</button>
+          </header>
+          <h2 id="stepTitle"></h2>
+          <p id="stepText"></p>
+          <p id="equation"></p>
+          <div class="row">
+            <button id="prev">← Back</button
+            ><button id="forward" class="primary">Next step →</button>
+          </div>
+        </section>
+        <div id="board"></div>
+        <div class="legend" aria-hidden="true">
+          <span>◎ Gold double ring: target numbers</span
+          ><span>◌ Dashed ring: click to write scratch work</span
+          ><span>✦ Glow: tutorial focus</span>
+        </div>
+        <form id="answerForm" class="row">
+          <input
+            id="answerInput"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="Your answer"
+            aria-label="Your answer"
+            autocomplete="off"
+          /><button id="check" class="primary">Check answer</button
+          ><button type="button" id="next" class="primary" hidden>
+            Continue →
+          </button>
+        </form>
+        <div id="message" role="status"></div>
+        <button id="clearScratch">Erase scratch work</button>
+      </div>
+      <footer id="saveStatus"></footer>
+    </main>
+    <script type="module" src="src/game.js"></script>
+  </body>
+</html>
