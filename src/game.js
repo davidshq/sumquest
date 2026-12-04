@@ -32,6 +32,8 @@ const phoneQuery = matchMedia('(pointer: coarse) and (max-width: 600px)');
 const inputMode = () => (phoneQuery.matches ? 'none' : 'numeric');
 // The field the number pad types into: the answer or a scratch corner.
 let padTarget = 'answerInput';
+// Phones show the hero card as a full-screen view opened from the header.
+const narrowQuery = matchMedia('(max-width: 600px)');
 let profile = profiles()[0];
 let state;
 
@@ -114,7 +116,29 @@ function renderHero() {
     Math.min(100, (cleared / ROUNDS) * 100) + '%';
   byId('rewardGoal').textContent = earned.includes(realm)
     ? 'Realm treasure collected!'
-    : `${left} more ${left === 1 ? 'challenge' : 'challenges'} to unlock ${rewards[hero][realm]}.`;
+    : left === 0
+      ? `Open the treasure chest to claim the ${rewards[hero][realm]}!`
+      : `${left} more ${left === 1 ? 'challenge' : 'challenges'} to unlock ${rewards[hero][realm]}.`;
+
+  // The phone header shows a head-and-shoulders crop of the same drawing.
+  byId('heroBust').innerHTML = avatar(hero, earned, 'bust').replace(
+    'viewBox="0 0 180 220"',
+    'viewBox="54 10 72 72"',
+  );
+  byId('heroButtonRank').textContent = RANKS[earned.length];
+  byId('heroButtonProgress').style.width = byId('rewardProgress').style.width;
+  byId('heroButton').setAttribute(
+    'aria-label',
+    `Your hero: ${RANKS[earned.length].toLowerCase()}, ` +
+      `${earned.length} of ${rewards[hero].length} treasures. ` +
+      byId('rewardGoal').textContent,
+  );
+}
+
+function setHeroOpen(open) {
+  byId('heroCard').classList.toggle('open', open);
+  byId('heroButton').setAttribute('aria-expanded', String(open));
+  if (narrowQuery.matches) byId(open ? 'heroClose' : 'heroButton').focus();
 }
 
 function describeCorner(puzzle, corner) {
@@ -150,6 +174,7 @@ function renderBoard() {
   const height = puzzle.height;
 
   byId('board').style.aspectRatio = `${width}/${height}`;
+  byId('board').style.setProperty('--ratio', String(width / height));
   let html = describeBoard(puzzle, totals);
   html += `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">`;
   puzzle.regions.forEach((corners, index) => {
@@ -203,7 +228,12 @@ function renderRealmButtons() {
   byId('stages').replaceChildren();
   topics.forEach((topic, realm) => {
     const button = document.createElement('button');
-    button.textContent = `${state.earned.includes(realm) ? '★ ' : ''}${realm + 1}. ${topic}`;
+    const earned = state.earned.includes(realm);
+    // Short labels keep all six on one row; the current realm's topic is
+    // spelled out where there is room.
+    button.innerHTML = `${earned ? '★ ' : ''}${realm + 1}<span class="topic"> · ${topic}</span>`;
+    button.title = `Realm ${realm + 1}: ${topic}${earned ? ' (treasure earned)' : ''}`;
+    button.setAttribute('aria-label', button.title);
     button.className = state.realm === realm ? 'active' : '';
     if (state.realm === realm) button.setAttribute('aria-current', 'true');
     button.disabled = state.pending !== null;
@@ -253,9 +283,10 @@ function renderBanner() {
 
 function renderArrival() {
   const realm = state.arrival;
-  byId('arrivalScene').innerHTML = scene(realm, 'arrival', {
-    label: `${realms[realm]} illustration`,
-  });
+  // The hero stands in the scene of the realm they are entering.
+  byId('arrivalScene').innerHTML =
+    scene(realm, 'arrival', { label: `${realms[realm]} illustration` }) +
+    `<div class="arrival-hero">${avatar(state.hero, state.earned, 'arrival')}</div>`;
   byId('arrivalStep').textContent =
     `REALM ${realm + 1} OF ${realms.length} · ${topics[realm].toUpperCase()}`;
   byId('arrivalTitle').textContent = realms[realm];
@@ -286,7 +317,7 @@ function render() {
   byId('answerInput').value = state.answer;
   byId('answerInput').disabled = state.done;
   byId('answerInput').inputMode = inputMode();
-  byId('keypad').hidden = !phoneQuery.matches || state.done;
+  updateKeypad();
   byId('check').hidden = state.done;
   byId('next').hidden = !state.done || awaitingTreasure;
   byId('reward').hidden = !awaitingTreasure;
@@ -335,6 +366,8 @@ function claimTreasure() {
   play('treasure');
   render();
   showMessage('Treasure unlocked: ' + rewards[state.hero][realm] + '!', 'ok');
+  // On phones the hero card is tucked away, so open it to show the new item.
+  if (narrowQuery.matches) setHeroOpen(true);
 }
 
 function nextPuzzle() {
@@ -363,6 +396,7 @@ function enterRealm() {
 function setTutorialStep(step) {
   state.tutorialStep = step;
   render();
+  if (!byId('tutorial').hidden) revealAboveBar(byId('tutorial'));
 }
 
 byId('answerForm').onsubmit = (event) => {
@@ -377,6 +411,35 @@ byId('answerInput').oninput = () => {
   byId('answerInput').value = state.answer;
   persist();
 };
+// On tablets and phones the answer bar stays at the bottom of the screen.
+// Scroll just enough that `element` isn't hidden behind it.
+function revealAboveBar(element) {
+  const box = element.getBoundingClientRect();
+  const overlap =
+    box.bottom + 8 - byId('answerBar').getBoundingClientRect().top;
+  if (overlap > 0) window.scrollBy(0, Math.min(overlap, box.top - 8));
+}
+
+// Like a phone keyboard, the pad shows only while a number field is in use.
+function updateKeypad(event) {
+  const field = document.activeElement;
+  const inUse =
+    field?.id === 'answerInput' || Boolean(field?.closest('#board, #keypad'));
+  const show = phoneQuery.matches && !state.done && inUse;
+  const pad = byId('keypad');
+  // Focus only ever opens the pad. Closing waits until a tap has finished:
+  // closing as the finger lands would shift the page, and the tapped button
+  // would move out from under it.
+  if (event?.type === 'focusin' && !show) return;
+  const wasHidden = pad.hidden;
+  pad.hidden = !show;
+  // As a keyboard would, push the page up so the board stays in view.
+  if (wasHidden && show) revealAboveBar(byId('board'));
+}
+document.addEventListener('focusin', updateKeypad);
+document.addEventListener('click', updateKeypad);
+document.addEventListener('keyup', updateKeypad);
+
 function pressKey(key) {
   if (key === 'check') {
     checkAnswer();
@@ -394,6 +457,12 @@ for (const key of byId('keypad').querySelectorAll('button')) {
   key.onclick = () => pressKey(key.dataset.key);
 }
 phoneQuery.addEventListener('change', render);
+byId('heroButton').onclick = () => setHeroOpen(true);
+byId('heroClose').onclick = () => setHeroOpen(false);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && byId('heroCard').classList.contains('open'))
+    setHeroOpen(false);
+});
 byId('claim').onclick = byId('chest').onclick = claimTreasure;
 for (const hero of ['warrior', 'princess'])
   byId(hero).onclick = () => {

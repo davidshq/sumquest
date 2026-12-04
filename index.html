@@ -11,12 +11,26 @@
   </head>
   <body>
     <main id="game">
-      <header>
-        <div>
+      <header id="topBar">
+        <!-- Phones only: the hero card opens from this portrait. -->
+        <button
+          id="heroButton"
+          class="hero-button"
+          aria-expanded="false"
+          aria-controls="heroCard"
+        >
+          <span id="heroBust" class="bust" aria-hidden="true"></span>
+          <span class="hero-button-text" aria-hidden="true">
+            <small id="heroButtonRank"></small>
+            <span class="track"><span id="heroButtonProgress"></span></span>
+          </span>
+        </button>
+        <div class="brand">
           <small>HEROES OF THE SIX REALMS</small>
           <h1>SumQuest</h1>
         </div>
-        <div class="row">
+        <nav id="stages" aria-label="Realms"></nav>
+        <div class="row tools">
           <button id="sound" aria-label="Sound">🔊</button
           ><button id="menu">Game menu</button>
         </div>
@@ -30,7 +44,10 @@
         ><button id="resume">Resume</button
         ><button id="restart">Start over</button>
       </section>
-      <section class="hero" id="heroCard">
+      <section class="hero" id="heroCard" aria-label="Your hero">
+        <button id="heroClose" class="hero-close" aria-label="Close hero view">
+          ×
+        </button>
         <div id="avatar"></div>
         <div>
           <small id="rank"></small>
@@ -42,14 +59,13 @@
           <div id="items" class="items"></div>
           <div class="track"><div id="rewardProgress"></div></div>
           <div id="rewardGoal" class="muted"></div>
+          <div class="stats">
+            <div>REALM<strong id="level"></strong></div>
+            <div>EXPERIENCE<strong id="xp"></strong></div>
+            <div>SOLVED<strong id="solved"></strong></div>
+          </div>
         </div>
       </section>
-      <div class="stats">
-        <div>REALM<strong id="level"></strong></div>
-        <div>EXPERIENCE<strong id="xp"></strong></div>
-        <div>SOLVED<strong id="solved"></strong></div>
-      </div>
-      <nav id="stages" aria-label="Realms"></nav>
       <section id="reward" hidden>
         <small>REALM COMPLETE!</small>
         <h2 id="rewardTitle"></h2>
@@ -67,16 +83,27 @@
         </button>
       </section>
       <div id="playArea">
-        <div id="realmBanner" class="banner" aria-hidden="true"></div>
-        <section>
-          <small id="challenge"></small>
-          <h2 id="heading" tabindex="-1"></h2>
+        <div class="banner">
+          <div id="realmBanner" aria-hidden="true"></div>
+          <div class="banner-text">
+            <small id="challenge"></small>
+            <h2 id="heading" tabindex="-1"></h2>
+          </div>
+        </div>
+        <section id="intro">
           <p id="instructions"></p>
           <div class="row">
             <button id="teach" class="primary">🎓 Teach me</button
-            ><button id="hint" class="gold">💡 Hint</button>
+            ><button id="hint" class="gold">💡 Hint</button
+            ><button id="clearScratch">Erase scratch</button>
           </div>
         </section>
+        <div id="boardWrap"><div id="board"></div></div>
+        <div class="legend" aria-hidden="true">
+          <span>◎ Gold double ring: target numbers</span
+          ><span>◌ Dashed ring: click to write scratch work</span
+          ><span>✦ Glow: tutorial focus</span>
+        </div>
         <section id="tutorial" aria-live="polite" hidden>
           <header>
             <small id="stepCount"></small
@@ -90,54 +117,50 @@
             ><button id="forward" class="primary">Next step →</button>
           </div>
         </section>
-        <div id="board"></div>
-        <div class="legend" aria-hidden="true">
-          <span>◎ Gold double ring: target numbers</span
-          ><span>◌ Dashed ring: click to write scratch work</span
-          ><span>✦ Glow: tutorial focus</span>
-        </div>
-        <form id="answerForm" class="row">
-          <input
-            id="answerInput"
-            inputmode="numeric"
-            maxlength="4"
-            placeholder="Your answer"
-            aria-label="Your answer"
-            autocomplete="off"
-          /><button id="check" class="primary">Check answer</button
-          ><button type="button" id="next" class="primary" hidden>
-            Continue →
-          </button>
-        </form>
-        <div id="message" role="status"></div>
-        <div
-          id="keypad"
-          class="keypad"
-          role="group"
-          aria-label="Number pad"
-          hidden
-        >
-          <button type="button" data-key="1">1</button>
-          <button type="button" data-key="2">2</button>
-          <button type="button" data-key="3">3</button>
-          <button type="button" data-key="4">4</button>
-          <button type="button" data-key="5">5</button>
-          <button type="button" data-key="6">6</button>
-          <button type="button" data-key="7">7</button>
-          <button type="button" data-key="8">8</button>
-          <button type="button" data-key="9">9</button
-          ><button type="button" data-key="back" aria-label="Delete">⌫</button
-          ><button type="button" data-key="0">0</button
-          ><button
-            type="button"
-            data-key="check"
-            class="primary"
-            aria-label="Check answer"
+        <!-- Stays in view at the bottom of the screen on tablets and phones. -->
+        <div id="answerBar">
+          <div id="message" role="status"></div>
+          <form id="answerForm" class="row">
+            <input
+              id="answerInput"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="Your answer"
+              aria-label="Your answer"
+              autocomplete="off"
+            /><button id="check" class="primary">Check answer</button
+            ><button type="button" id="next" class="primary" hidden>
+              Continue →
+            </button>
+          </form>
+          <div
+            id="keypad"
+            class="keypad"
+            role="group"
+            aria-label="Number pad"
+            hidden
           >
-            ✓
-          </button>
+            <button type="button" data-key="1">1</button
+            ><button type="button" data-key="2">2</button
+            ><button type="button" data-key="3">3</button
+            ><button type="button" data-key="4">4</button
+            ><button type="button" data-key="5">5</button
+            ><button type="button" data-key="6">6</button
+            ><button type="button" data-key="7">7</button
+            ><button type="button" data-key="8">8</button
+            ><button type="button" data-key="9">9</button
+            ><button type="button" data-key="back" aria-label="Delete">⌫</button
+            ><button type="button" data-key="0">0</button
+            ><button
+              type="button"
+              data-key="check"
+              class="primary"
+              aria-label="Check answer"
+            >
+              ✓
+            </button>
+          </div>
         </div>
-        <button id="clearScratch">Erase scratch work</button>
       </div>
       <footer id="saveStatus"></footer>
     </main>
