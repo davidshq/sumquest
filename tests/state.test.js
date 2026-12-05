@@ -94,7 +94,7 @@ test('normalize rejects puzzles whose board does not match the realm', () => {
   // Same layout, but the repeated letter no longer matches.
   const fan = makePuzzle(5);
   const broken = { ...fan, values: [...fan.values] };
-  broken.values[3] = (broken.values[0] % 9) + 1;
+  broken.values[1] = (broken.values[0] % 9) + 1;
   assert.equal(normalize({ realm: 5, puzzle: broken }).puzzle, null);
   // A target set the realm never asks for.
   assert.equal(
@@ -104,7 +104,7 @@ test('normalize rejects puzzles whose board does not match the realm', () => {
   assert.deepEqual(normalize({ realm: 5, puzzle: fan }).puzzle, fan);
 });
 
-test('normalize sanitises scratch work and the answer', () => {
+test('normalize sanitizes scratch work and the answer', () => {
   const puzzle = makePuzzle(0);
   const state = normalize({
     realm: 0,

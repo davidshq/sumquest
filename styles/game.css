@@ -236,7 +236,7 @@ input.vertex {
   color: white;
   border: 2px dashed #9fb3c9;
 }
-/* Targets get a double ring as well as gold, so they don't rely on colour. */
+/* Targets get a double ring as well as gold, so they don't rely on color. */
 input.vertex.target {
   background: #594923;
   border: 5px double #ffdc85;

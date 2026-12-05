@@ -52,7 +52,7 @@ export function avatar(
     <circle cx="42" cy="146" r="8" fill="#e9bc95"/>
     <circle cx="138" cy="146" r="8" fill="#e9bc95"/>`;
   // Prince: tunic that turns to metal with the silver armor (reward 2).
-  // Princess: gown that changes colour with the royal dress (reward 1).
+  // Princess: gown that changes color with the royal dress (reward 1).
   const body = isPrince
     ? `
     <path d="M65 94H115L126 151L91 165L54 151Z" fill="${has(2) ? `url(#${id}-metal)` : '#588b86'}" stroke="#334c5f" stroke-width="2"/>

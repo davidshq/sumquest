@@ -22,7 +22,7 @@ export const instructions = [
   'Find the sum of the two gold corners shared by both regions.',
   'Find the sum of the two outer gold corners by discovering the shared bundle first.',
   'Use the repeated letters to find the combined sum of the two gold corners.',
-  'Use the overlapping regions to find the combined sum of all gold circles.',
+  'The center circle is in every triangle. Find h first, then use it to find the gold corners.',
 ];
 
 // Board coordinates are in SVG units; every board is this wide.
@@ -31,19 +31,21 @@ export const BOARD_WIDTH = 420;
 export const sum = (numbers) =>
   numbers.reduce((total, value) => total + value, 0);
 
-const centre = (corners, positions) => [
+const center = (corners, positions) => [
   sum(corners.map((corner) => positions[corner][0])) / corners.length,
   sum(corners.map((corner) => positions[corner][1])) / corners.length,
 ];
 
 // Realm 6 ("Complex regions"): four triangles fanned around a hub, like a
 // sunrise. Corner 0 is the hub; corners 1-5 run along the arc from left to
-// right. The hub and the top corner (3) are both h. Each round asks for a
-// different set of gold corners, and every set needs h first.
+// right. The hub and the left corner (1) are both h, so the first triangle
+// gives h exactly as in realm 5, and the hub carries it into every other
+// triangle, as the shared bundle did in realm 4. Corner 2 is the only given
+// number. Rounds use one triangle, then another, then two together.
 const FAN_TARGETS = [
-  [2, 4],
-  [0, 2, 3, 4],
-  [2, 3],
+  [3, 4],
+  [4, 5],
+  [3, 4, 5],
 ];
 
 // Hub at (210, 215), arc radius 175, corners every 45° from left to right.
@@ -59,6 +61,42 @@ const FAN_POSITIONS = [
     ];
   }),
 ];
+
+// Plain names for each realm's corners and regions, in index order. The
+// screen-reader board description uses them, so they match the words the
+// tutorials use ("the center circle", "the left region", "the third triangle").
+const SQUARE_CORNERS = ['top left', 'top right', 'bottom left', 'bottom right'];
+const PAIR_CORNERS = [
+  'top left',
+  'top middle',
+  'top right',
+  'bottom left',
+  'bottom middle',
+  'bottom right',
+];
+const FAN_CORNERS = [
+  'center',
+  'left',
+  'upper left',
+  'top',
+  'upper right',
+  'right',
+];
+
+export function layoutNames(realm) {
+  if (realm < 2) return { corners: SQUARE_CORNERS, regions: ['square'] };
+  if (realm < 5)
+    return {
+      corners: PAIR_CORNERS,
+      regions: ['left region', 'right region'],
+    };
+  return {
+    corners: FAN_CORNERS,
+    regions: ['first', 'second', 'third', 'fourth'].map(
+      (order) => `${order} triangle`,
+    ),
+  };
+}
 
 /**
  * Build a puzzle for a realm (0-5). Corners are indexed into `values` and
@@ -106,7 +144,7 @@ export function makePuzzle(realm, round = 0, random = Math.random) {
     }
   } else {
     values = Array.from({ length: 6 }, digit);
-    values[3] = values[0];
+    values[1] = values[0];
     regions = [
       [0, 1, 2],
       [0, 2, 3],
@@ -114,14 +152,14 @@ export function makePuzzle(realm, round = 0, random = Math.random) {
       [0, 4, 5],
     ];
     positions = FAN_POSITIONS.map((point) => [...point]);
-    unknown = [0, 2, 3, 4];
+    unknown = [0, 1, 3, 4, 5];
     target = [...FAN_TARGETS[round % FAN_TARGETS.length]];
-    letters = { 0: 'h', 3: 'h' };
+    letters = { 0: 'h', 1: 'h' };
     height = 250;
   }
 
-  // Each region's SUM label sits at its centre.
-  const labels = regions.map((corners) => centre(corners, positions));
+  // Each region's SUM label sits at its center.
+  const labels = regions.map((corners) => center(corners, positions));
 
   return {
     values,

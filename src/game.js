@@ -6,6 +6,7 @@ import {
   realms,
   instructions,
   BOARD_WIDTH,
+  layoutNames,
 } from './puzzles.js';
 import { tutorialSteps } from './tutorials.js';
 import { avatar, rewards, icons, BUST_VIEWBOX } from './characters.js';
@@ -160,7 +161,8 @@ function setHeroOpen(open) {
 
 function describeCorner(puzzle, corner) {
   const letter = puzzle.letters[corner];
-  const parts = [`Corner ${corner + 1}`];
+  const name = layoutNames(state.realm).corners[corner];
+  const parts = [`Corner ${corner + 1} (${name})`];
   if (!puzzle.unknown.includes(corner))
     parts.push(`given ${puzzle.values[corner]}`);
   else parts.push(letter ? `unknown ${letter}` : 'unknown');
@@ -174,9 +176,13 @@ function describeBoard(puzzle, totals) {
   const corners = puzzle.positions.map(
     (_, corner) => `<li>${describeCorner(puzzle, corner)}</li>`,
   );
+  const names = layoutNames(state.realm);
   const regions = puzzle.regions.map((regionCorners, index) => {
-    const names = listWords(regionCorners.map((corner) => corner + 1));
-    return `<li>Region ${index + 1}: corners ${names} add up to ${totals[index]}</li>`;
+    const corners = listWords(
+      regionCorners.map((corner) => names.corners[corner]),
+    );
+    const region = names.regions[index];
+    return `<li>The ${region}: ${corners} add up to ${totals[index]}</li>`;
   });
   return `<div class="sr-only"><p>Puzzle board.</p><ul>${corners.join('')}</ul><ul>${regions.join('')}</ul></div>`;
 }

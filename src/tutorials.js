@@ -155,76 +155,76 @@ export function tutorialSteps(puzzle, realm) {
 
   // "Complex regions" (realm === 5): four triangles fanned around a hub.
   // Corner 0 is the hub and corners 1-5 run along the arc; the hub and the
-  // top corner (3) are both h. Triangles 1 and 2 share the hub and corner 2,
-  // so their totals differ by (h − left corner), which gives h.
-  const h = totals[1] - totals[0] + values[1];
+  // left corner (1) are both h. The first triangle is h + h + the given
+  // corner, which gives h; the hub then appears in every other triangle.
+  const twoH = totals[0] - values[2];
+  const h = twoH / 2;
   const steps = [
     step(
       'Equal letters',
-      'The centre circle and the top circle are both h, so they hold the same number.',
-      'centre = top = h',
-      [0, 3],
-      [],
+      'The center circle and the left circle are both h, and the first triangle holds both of them.',
+      `h + h + ${values[2]} = ${totals[0]}`,
+      [0, 1, 2],
+      [0],
     ),
     step(
-      'Compare the first two triangles',
-      'Both contain the centre and the upper-left corner. The first adds the given left corner; the second adds the top h instead.',
-      `h − ${values[1]} = ${totals[1]} − ${totals[0]}`,
+      'Find both h values together',
+      'Remove the given corner from the first triangle.',
+      `${totals[0]} − ${values[2]} = ${twoH}`,
+      [0, 1],
+      [0],
+    ),
+    step(
+      'Find one copy of h',
+      'Divide the combined value into two equal parts.',
+      `${twoH} ÷ 2 = ${h}`,
+      [0, 1],
+      [0],
+    ),
+    step(
+      'The center is in every triangle',
+      'The center circle touches all four triangles, so every triangle includes h.',
+      `center = ${h}`,
+      [0],
       [0, 1, 2, 3],
-      [0, 1],
-    ),
-    step(
-      'Work out h',
-      'Add the left corner back onto the difference between the two totals.',
-      `${totals[1]} − ${totals[0]} + ${values[1]} = ${h}`,
-      [0, 3],
-      [0, 1],
     ),
   ];
   const targetKey = puzzle.target.join(',');
-  if (targetKey === '2,4') {
-    const upperLeft = totals[0] - values[1] - h;
+  if (targetKey === '3,4' || targetKey === '4,5') {
+    const region = targetKey === '3,4' ? 2 : 3;
     steps.push(
       step(
-        'Find the upper-left corner',
-        'The first triangle holds h, the given left corner and the upper-left corner.',
-        `${totals[0]} − ${values[1]} − ${h} = ${upperLeft}`,
-        [2],
-        [0],
-      ),
-      step(
-        'Add the upper-right corner',
-        'The third triangle holds two copies of h and the upper-right corner.',
-        `${totals[2]} − 2 × ${h} + ${upperLeft} = ?`,
+        `Use the ${region === 2 ? 'third' : 'fourth'} triangle`,
+        'It holds the center and the two gold corners. Remove h from its total.',
+        `${totals[region]} − ${h} = ?`,
         puzzle.target,
-        [2],
+        [region],
       ),
     );
-  } else if (targetKey === '0,2,3,4') {
+  } else {
+    const top = totals[1] - h - values[2];
+    const pair = totals[3] - h;
     steps.push(
       step(
-        'Use the second triangle',
-        'It holds both h circles and the upper-left corner: three of the four gold circles.',
-        `h + upper-left + h = ${totals[1]}`,
+        'Find the top corner',
+        'The second triangle holds the center, the given corner and the top gold corner.',
+        `${totals[1]} − ${h} − ${values[2]} = ${top}`,
         [0, 2, 3],
         [1],
       ),
       step(
-        'Add the last gold corner',
-        'The third triangle is two copies of h plus the upper-right corner, so remove both h values from its total.',
-        `${totals[1]} + ${totals[2]} − 2 × ${h} = ?`,
-        puzzle.target,
-        [1, 2],
+        'Find the right-hand pair',
+        'The fourth triangle holds the center and the other two gold corners.',
+        `${totals[3]} − ${h} = ${pair}`,
+        [0, 4, 5],
+        [3],
       ),
-    );
-  } else {
-    steps.push(
       step(
-        'Use the second triangle',
-        'It holds both gold corners plus one more h: the centre.',
-        `${totals[1]} − ${h} = ?`,
+        'Add the gold corners',
+        'Put the top corner and the right-hand pair together.',
+        `${top} + ${pair} = ?`,
         puzzle.target,
-        [1],
+        [1, 3],
       ),
     );
   }

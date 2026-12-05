@@ -23,7 +23,7 @@ test('scenes are well-formed SVG with ids scoped to the given prefix', () => {
   }
 });
 
-test('labelled scenes are announced; unlabelled ones are decorative', () => {
+test('labeled scenes are announced; unlabeled ones are decorative', () => {
   assert.match(
     scene(0, 'a', { label: 'Woods' }),
     /role="img" aria-label="Woods"/,
