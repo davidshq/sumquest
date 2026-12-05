@@ -96,6 +96,14 @@ test('tutorials name the classroom words for a bundle and a letter', () => {
   assert.match(letters, /variable/);
 });
 
+test('tutorials call the two shapes regions, as the rest of the game does', () => {
+  for (const realm of [2, 3]) {
+    const first = tutorialSteps(makePuzzle(realm), realm)[0].text;
+    assert.match(first, /Both regions/);
+    assert.doesNotMatch(first, /square/);
+  }
+});
+
 test('tutorials say why halving two equal copies is allowed', () => {
   for (const realm of [4, 5]) {
     const halving = tutorialSteps(makePuzzle(realm), realm).find(

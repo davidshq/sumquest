@@ -62,7 +62,7 @@ export function tutorialSteps(puzzle, realm) {
     const steps = [
       step(
         'Spot the shared corners',
-        'Both squares count the same middle corners. Think of them as one bundle. Teachers call a bundle like this an expression.',
+        'Both regions count the same middle corners. Think of them as one bundle. Teachers call a bundle like this an expression.',
         '? + ? = shared bundle',
         [1, 4],
         [0, 1],
