@@ -23,6 +23,16 @@ export const icons = {
   princess: ['🪄', '👗', '💎', '🧣', '👑', '🐉'],
 };
 
+/**
+ * Where the dragon's head is drawn in each pose, in avatar coordinates. The
+ * victory parade aims the dragon's sneeze from here.
+ */
+export const DRAGON_HEAD = {
+  shoulder: { x: 32, y: 66, scale: 1.05 },
+  ride: { x: 148, y: 82, scale: 0.9 },
+};
+const placeHead = ({ x, y, scale }) => `translate(${x} ${y}) scale(${scale})`;
+
 /** Shows just the head and shoulders when passed as `viewBox` to avatar(). */
 export const BUST_VIEWBOX = '54 10 72 72';
 
@@ -127,7 +137,7 @@ export function avatar(
     <path d="M62 146H78L76 154H60Z" fill="#594337"/>
     <path d="M136 138Q160 124 148 100" fill="none" stroke="${SCALES}" stroke-width="18" stroke-linecap="round"/>
     <path d="M142 138Q154 126 146 110" fill="none" stroke="${BELLY}" stroke-width="5" stroke-linecap="round"/>
-    ${dragonHead('translate(148 82) scale(.9)')}`;
+    ${dragonHead(placeHead(DRAGON_HEAD.ride))}`;
   } else if (has(5)) {
     // Perched behind the hero: wings spread wide, tail curling out at the
     // side, head peering over the hero's left shoulder (in front of long
@@ -137,7 +147,7 @@ export function avatar(
     <path d="M112 176Q166 190 166 150Q166 128 150 126" fill="none" stroke="${SCALES}" stroke-width="11" stroke-linecap="round"/>
     <path d="M150 118L140 132L156 134Z" fill="${SCALES}" stroke="${EDGE}" stroke-width="2"/>
     <path d="M78 112Q46 108 36 86" fill="none" stroke="${SCALES}" stroke-width="18" stroke-linecap="round"/>
-    ${heroLayers(dragonHead('translate(32 66) scale(1.05)'))}`;
+    ${heroLayers(dragonHead(placeHead(DRAGON_HEAD.shoulder)))}`;
   }
 
   // Layers are drawn back to front.

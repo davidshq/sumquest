@@ -70,6 +70,10 @@
             <button data-pose="shoulder">🐉 Over my shoulder</button
             ><button data-pose="ride">🐲 Riding</button>
           </div>
+          <!-- Shown once all six treasures are won. -->
+          <button id="watchFinale" class="treasure watch-finale" hidden>
+            🎉 Watch the victory parade
+          </button>
           <div class="track"><div id="rewardProgress"></div></div>
           <div id="rewardGoal" class="muted"></div>
           <div class="stats">
@@ -188,6 +192,20 @@
       </div>
       <footer id="saveStatus"></footer>
     </main>
+    <!-- Outside <main>: phones make <main>'s parts inert while the hero card
+         is open, and the parade can be started from inside the hero card. -->
+    <dialog id="finale" aria-labelledby="finaleTitle">
+      <div id="finaleStage"></div>
+      <small>ALL SIX REALMS CONQUERED</small>
+      <h2 id="finaleTitle">The Six Realms are saved!</h2>
+      <p id="finaleText"></p>
+      <div class="row">
+        <button id="finaleReplay">↻ Watch again</button
+        ><button id="finaleClose" class="primary" autofocus>
+          Back to the quest
+        </button>
+      </div>
+    </dialog>
     <script type="module" src="src/game.js"></script>
   </body>
 </html>

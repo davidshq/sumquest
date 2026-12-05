@@ -30,7 +30,8 @@ On a supported browser, use Install app or Add to Home Screen. The service worke
 - `src/tutorials.js`: step-by-step explanations
 - `src/characters.js`: layered SVG heroes and rewards
 - `src/scenes.js`: illustrated SVG scene and story for each realm
-- `src/audio.js`: synthesized sound effects
+- `src/finale.js`: the victory parade shown after winning all six treasures, and the timings its music follows
+- `src/audio.js`: synthesized sound effects and the victory parade music
 - `src/storage.js`: local player profiles and saves
 - `src/state.js`: game state defaults, save validation and upgrades from older saves
 - `src/game.js`: UI and game logic

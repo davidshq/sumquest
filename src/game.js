@@ -10,10 +10,11 @@ import {
 } from './puzzles.js';
 import { tutorialSteps } from './tutorials.js';
 import { avatar, rewards, icons, BUST_VIEWBOX } from './characters.js';
-import { play as playSound } from './audio.js';
+import { play as playSound, playFinale } from './audio.js';
 import { load, save, profiles, addProfile } from './storage.js';
 import { normalize, switchHero, restartHero, HEROES, ROUNDS } from './state.js';
 import { scene, realmStories } from './scenes.js';
+import { finaleScene, CUES } from './finale.js';
 
 // Rank title by number of treasures earned.
 const RANKS = [
@@ -41,6 +42,7 @@ let padTarget = 'answerInput';
 const narrowQuery = matchMedia(PHONE_WIDTH);
 let profile = profiles()[0];
 let heroNoteTimer;
+let stopMusic = () => {};
 let state;
 
 const play = (sound) => playSound(sound, state.sound);
@@ -101,6 +103,9 @@ function resume() {
 const firstUnclearedRound = (realm) =>
   [0, 1, 2].find((round) => !state.cleared[realm].includes(round)) ?? 0;
 
+// Winning means every realm's treasure is earned, in any order.
+const hasWon = () => state.earned.length === rewards[state.hero].length;
+
 const hasUnsavedWork = () =>
   !state.done &&
   (state.answer !== '' || Object.values(state.scratch).some(Boolean));
@@ -140,6 +145,7 @@ function renderHero() {
   });
   // Once the dragon is won, the hero card lets the player move it.
   byId('dragonPose').hidden = !earned.includes(DRAGON);
+  byId('watchFinale').hidden = !hasWon();
   for (const button of byId('dragonPose').querySelectorAll('button'))
     button.setAttribute(
       'aria-pressed',
@@ -405,11 +411,28 @@ function claimTreasure() {
   const realm = state.pending;
   if (!state.earned.includes(realm)) state.earned.push(realm);
   state.pending = null;
-  play('treasure');
   render();
   showMessage('Treasure unlocked: ' + rewards[state.hero][realm] + '!', 'ok');
+  // The last treasure starts the victory parade, which has its own music.
+  if (hasWon()) {
+    showFinale();
+    return;
+  }
+  play('treasure');
   // On phones the hero card is tucked away, so open it to show the new item.
   if (narrowQuery.matches) setHeroOpen(true);
+}
+
+// Play the victory parade from the start (again, if it's already showing).
+function showFinale() {
+  const { hero, earned, dragonPose, xp, solved } = state;
+  byId('finaleStage').innerHTML = finaleScene(hero, earned, dragonPose);
+  byId('finaleText').textContent =
+    `${xp.toLocaleString()} XP and ${solved} puzzles solved. ` +
+    'Your dragon is a hero too… mostly.';
+  stopMusic();
+  stopMusic = playFinale(CUES, state.sound);
+  if (!byId('finale').open) byId('finale').showModal();
 }
 
 function nextPuzzle() {
@@ -512,7 +535,8 @@ narrowQuery.addEventListener('change', () => {
 byId('heroButton').onclick = () => setHeroOpen(true);
 byId('heroClose').onclick = () => setHeroOpen(false);
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
+  // The parade's dialog closes itself on Escape.
+  if (event.key !== 'Escape' || byId('finale').open) return;
   if (!byId('menuBox').hidden) {
     setMenuOpen(false);
     byId('menu').focus();
@@ -523,6 +547,15 @@ document.addEventListener('click', (event) => {
   if (!event.target.closest('#menuBox, #menu')) setMenuOpen(false);
 });
 byId('claim').onclick = byId('chest').onclick = claimTreasure;
+byId('watchFinale').onclick = showFinale;
+byId('finaleReplay').onclick = showFinale;
+byId('finaleClose').onclick = () => byId('finale').close();
+// However the dialog closes (button or Escape), stop the music and the scene.
+byId('finale').onclose = () => {
+  stopMusic();
+  stopMusic = () => {};
+  byId('finaleStage').replaceChildren();
+};
 for (const group of ['dragonChoice', 'dragonPose'])
   for (const button of byId(group).querySelectorAll('button'))
     button.onclick = () => {
