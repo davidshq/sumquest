@@ -6,6 +6,9 @@ const CACHE = 'sumquest';
 const ASSETS = [
   './',
   './index.html',
+  './about.html',
+  './print.html',
+  './styles/pages.css',
   './styles/game.css',
   './src/game.js',
   './src/puzzles.js',
@@ -16,6 +19,8 @@ const ASSETS = [
   './src/state.js',
   './src/scenes.js',
   './src/finale.js',
+  './src/worksheet.js',
+  './src/print.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

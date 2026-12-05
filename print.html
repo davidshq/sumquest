@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Print puzzle sheets — SumQuest</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="styles/pages.css" />
+  </head>
+  <body class="paper">
+    <header class="no-print controls">
+      <div>
+        <small>SUMQUEST</small>
+        <h1>Print puzzle sheets</h1>
+      </div>
+      <form id="options">
+        <label
+          >Realm
+          <select id="realm">
+            <option value="mixed">Mixed review (all six realms)</option>
+          </select></label
+        >
+        <label
+          >Pages
+          <select id="pages">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+          </select></label
+        >
+        <button type="submit">New puzzles</button>
+        <button type="button" id="print" class="primary">🖨 Print</button>
+        <a href="./">← Back to the game</a>
+      </form>
+    </header>
+    <p class="no-print muted controls-note">
+      Each page holds four puzzles (two for Dragon Mountain). The answer key,
+      with the working for each puzzle, prints as the last page.
+    </p>
+    <div id="sheets"></div>
+    <script type="module" src="src/print.js"></script>
+  </body>
+</html>

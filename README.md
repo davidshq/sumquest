@@ -35,7 +35,9 @@ On a supported browser, use Install app or Add to Home Screen. The service worke
 - `src/storage.js`: local player profiles and saves
 - `src/state.js`: game state defaults, save validation and upgrades from older saves
 - `src/game.js`: UI and game logic
-- `styles/game.css`: responsive design
+- `src/worksheet.js` and `src/print.js`: printable puzzle sheets with an answer key (`print.html`)
+- `about.html`: what a region sum is and who the game is for, for parents and teachers
+- `styles/game.css`: responsive design; `styles/pages.css`: the About and print pages
 - `sw.js`: offline support. It fetches from the network first and falls back to its cache, so published changes reach players on their next visit. Add any new file the game loads to its `ASSETS` list.
 - `tests/`: math, tutorial, save and storage tests
 

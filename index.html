@@ -110,6 +110,11 @@
         <button id="arrivalContinue" class="primary">
           Begin the challenges →
         </button>
+        <!-- Only on the first realm, for grown-ups deciding whether to hand
+             over the device. -->
+        <p id="arrivalAbout" class="muted" hidden>
+          <a href="about.html">New here? What is a region sum?</a>
+        </p>
       </section>
       <div id="playArea">
         <div class="banner">
@@ -190,7 +195,16 @@
           </div>
         </div>
       </div>
-      <footer id="saveStatus"></footer>
+      <footer id="pageFooter">
+        <span id="saveStatus"></span>
+        <nav aria-label="About SumQuest">
+          <a href="about.html">About</a> ·
+          <a href="print.html">Print puzzles</a> ·
+          <a href="https://github.com/davidshq/sumquest/issues" rel="noopener"
+            >Feedback</a
+          >
+        </nav>
+      </footer>
     </main>
     <!-- Outside <main>: phones make <main>'s parts inert while the hero card
          is open, and the parade can be started from inside the hero card. -->

@@ -347,6 +347,7 @@ function renderArrival() {
     `REALM ${realm + 1} OF ${realms.length} · ${topics[realm].toUpperCase()}`;
   byId('arrivalTitle').textContent = realms[realm];
   byId('arrivalText').textContent = realmStories[realm];
+  byId('arrivalAbout').hidden = realm !== 0;
 }
 
 function render() {
