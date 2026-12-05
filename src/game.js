@@ -8,7 +8,7 @@ import {
   BOARD_WIDTH,
 } from './puzzles.js';
 import { tutorialSteps } from './tutorials.js';
-import { avatar, rewards, icons } from './characters.js';
+import { avatar, rewards, icons, BUST_VIEWBOX } from './characters.js';
 import { play as playSound } from './audio.js';
 import { load, save, profiles, addProfile } from './storage.js';
 import { freshState, normalize, ROUNDS } from './state.js';
@@ -28,12 +28,14 @@ const LAST_REALM = realms.length - 1;
 
 const byId = (id) => document.getElementById(id);
 // Phones get an on-screen number pad: the system keyboard would cover the board.
-const phoneQuery = matchMedia('(pointer: coarse) and (max-width: 600px)');
+// Matches the phone breakpoint in styles/game.css.
+const PHONE_WIDTH = '(max-width: 600px)';
+const phoneQuery = matchMedia(`(pointer: coarse) and ${PHONE_WIDTH}`);
 const inputMode = () => (phoneQuery.matches ? 'none' : 'numeric');
 // The field the number pad types into: the answer or a scratch corner.
 let padTarget = 'answerInput';
 // Phones show the hero card as a full-screen view opened from the header.
-const narrowQuery = matchMedia('(max-width: 600px)');
+const narrowQuery = matchMedia(PHONE_WIDTH);
 let profile = profiles()[0];
 let state;
 
@@ -121,10 +123,10 @@ function renderHero() {
       : `${left} more ${left === 1 ? 'challenge' : 'challenges'} to unlock ${rewards[hero][realm]}.`;
 
   // The phone header shows a head-and-shoulders crop of the same drawing.
-  byId('heroBust').innerHTML = avatar(hero, earned, 'bust').replace(
-    'viewBox="0 0 180 220"',
-    'viewBox="54 10 72 72"',
-  );
+  byId('heroBust').innerHTML = avatar(hero, earned, {
+    id: 'bust',
+    viewBox: BUST_VIEWBOX,
+  });
   byId('heroButtonRank').textContent = RANKS[earned.length];
   byId('heroButtonProgress').style.width = byId('rewardProgress').style.width;
   byId('heroButton').setAttribute(
@@ -135,9 +137,17 @@ function renderHero() {
   );
 }
 
+// On phones the hero card opens full screen, so the rest of the game is made
+// inert: keyboards and screen readers can't wander behind it.
 function setHeroOpen(open) {
-  byId('heroCard').classList.toggle('open', open);
+  const card = byId('heroCard');
+  const modal = open && narrowQuery.matches;
+  card.classList.toggle('open', open);
   byId('heroButton').setAttribute('aria-expanded', String(open));
+  for (const part of byId('game').children)
+    if (part !== card) part.inert = modal;
+  if (modal) card.setAttribute('role', 'dialog');
+  else card.removeAttribute('role');
   if (narrowQuery.matches) byId(open ? 'heroClose' : 'heroButton').focus();
 }
 
@@ -232,8 +242,10 @@ function renderRealmButtons() {
     // Short labels keep all six on one row; the current realm's topic is
     // spelled out where there is room.
     button.innerHTML = `${earned ? '★ ' : ''}${realm + 1}<span class="topic"> · ${topic}</span>`;
-    button.title = `Realm ${realm + 1}: ${topic}${earned ? ' (treasure earned)' : ''}`;
-    button.setAttribute('aria-label', button.title);
+    button.setAttribute(
+      'aria-label',
+      `Realm ${realm + 1}: ${topic}${earned ? ' (treasure earned)' : ''}`,
+    );
     button.className = state.realm === realm ? 'active' : '';
     if (state.realm === realm) button.setAttribute('aria-current', 'true');
     button.disabled = state.pending !== null;
@@ -286,7 +298,7 @@ function renderArrival() {
   // The hero stands in the scene of the realm they are entering.
   byId('arrivalScene').innerHTML =
     scene(realm, 'arrival', { label: `${realms[realm]} illustration` }) +
-    `<div class="arrival-hero">${avatar(state.hero, state.earned, 'arrival')}</div>`;
+    `<div class="arrival-hero">${avatar(state.hero, state.earned, { id: 'arrival' })}</div>`;
   byId('arrivalStep').textContent =
     `REALM ${realm + 1} OF ${realms.length} · ${topics[realm].toUpperCase()}`;
   byId('arrivalTitle').textContent = realms[realm];
@@ -399,18 +411,6 @@ function setTutorialStep(step) {
   if (!byId('tutorial').hidden) revealAboveBar(byId('tutorial'));
 }
 
-byId('answerForm').onsubmit = (event) => {
-  event.preventDefault();
-  checkAnswer();
-};
-byId('answerInput').onfocus = () => {
-  padTarget = 'answerInput';
-};
-byId('answerInput').oninput = () => {
-  state.answer = digitsOnly(byId('answerInput').value, 4);
-  byId('answerInput').value = state.answer;
-  persist();
-};
 // On tablets and phones the answer bar stays at the bottom of the screen.
 // Scroll just enough that `element` isn't hidden behind it.
 function revealAboveBar(element) {
@@ -436,10 +436,6 @@ function updateKeypad(event) {
   // As a keyboard would, push the page up so the board stays in view.
   if (wasHidden && show) revealAboveBar(byId('board'));
 }
-document.addEventListener('focusin', updateKeypad);
-document.addEventListener('click', updateKeypad);
-document.addEventListener('keyup', updateKeypad);
-
 function pressKey(key) {
   if (key === 'check') {
     checkAnswer();
@@ -451,17 +447,50 @@ function pressKey(key) {
   // Reuse the field's own input handler to clean and save the value.
   field.dispatchEvent(new Event('input'));
 }
+function setMenuOpen(open) {
+  byId('menuBox').hidden = !open;
+  byId('menu').setAttribute('aria-expanded', String(open));
+}
+
+byId('answerForm').onsubmit = (event) => {
+  event.preventDefault();
+  checkAnswer();
+};
+byId('answerInput').onfocus = () => {
+  padTarget = 'answerInput';
+};
+byId('answerInput').oninput = () => {
+  state.answer = digitsOnly(byId('answerInput').value, 4);
+  byId('answerInput').value = state.answer;
+  persist();
+};
+document.addEventListener('focusin', updateKeypad);
+document.addEventListener('click', updateKeypad);
+document.addEventListener('keyup', updateKeypad);
+
 for (const key of byId('keypad').querySelectorAll('button')) {
   // Keep focus (and the highlighted field) where it is while tapping keys.
   key.onpointerdown = (event) => event.preventDefault();
   key.onclick = () => pressKey(key.dataset.key);
 }
 phoneQuery.addEventListener('change', render);
+// The full-screen hero view is phone-only; don't leave it open (or the game
+// inert) when the screen widens.
+narrowQuery.addEventListener('change', () => {
+  if (byId('heroCard').classList.contains('open')) setHeroOpen(false);
+});
 byId('heroButton').onclick = () => setHeroOpen(true);
 byId('heroClose').onclick = () => setHeroOpen(false);
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && byId('heroCard').classList.contains('open'))
-    setHeroOpen(false);
+  if (event.key !== 'Escape') return;
+  if (!byId('menuBox').hidden) {
+    setMenuOpen(false);
+    byId('menu').focus();
+  } else if (byId('heroCard').classList.contains('open')) setHeroOpen(false);
+});
+// Tapping anywhere outside the open menu closes it.
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('#menuBox, #menu')) setMenuOpen(false);
 });
 byId('claim').onclick = byId('chest').onclick = claimTreasure;
 for (const hero of ['warrior', 'princess'])
@@ -501,16 +530,12 @@ byId('sound').onclick = () => {
   play('win');
   render();
 };
-byId('menu').onclick = () => {
-  byId('menuBox').hidden = !byId('menuBox').hidden;
-};
-byId('resume').onclick = () => {
-  byId('menuBox').hidden = true;
-};
+byId('menu').onclick = () => setMenuOpen(byId('menuBox').hidden);
+byId('resume').onclick = () => setMenuOpen(false);
 byId('restart').onclick = () => {
   if (confirm('Start a new adventure? This resets this player’s progress.')) {
     state = freshState();
-    byId('menuBox').hidden = true;
+    setMenuOpen(false);
     startPuzzle();
   }
 };

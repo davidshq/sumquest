@@ -565,6 +565,10 @@ footer {
     border-radius: 0;
     overflow: auto;
   }
+  /* Stop the page behind the full-screen hero view from scrolling. */
+  :root:has(#heroCard.open) {
+    overflow: hidden;
+  }
   #heroCard.open #avatar svg {
     max-height: 36vh;
   }
@@ -588,6 +592,9 @@ footer {
   }
   #intro .row {
     flex-wrap: nowrap;
+  }
+  .long-label {
+    display: none;
   }
   #intro .row button {
     flex: 1 1 auto;

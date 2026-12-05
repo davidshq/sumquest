@@ -32,7 +32,9 @@
         <nav id="stages" aria-label="Realms"></nav>
         <div class="row tools">
           <button id="sound" aria-label="Sound">🔊</button
-          ><button id="menu">Game menu</button>
+          ><button id="menu" aria-expanded="false" aria-controls="menuBox">
+            Game menu
+          </button>
         </div>
       </header>
       <section id="menuBox" hidden>
@@ -95,7 +97,9 @@
           <div class="row">
             <button id="teach" class="primary">🎓 Teach me</button
             ><button id="hint" class="gold">💡 Hint</button
-            ><button id="clearScratch">Erase scratch</button>
+            ><button id="clearScratch" aria-label="Erase scratch work">
+              Erase<span class="long-label"> scratch</span>
+            </button>
           </div>
         </section>
         <div id="boardWrap"><div id="board"></div></div>

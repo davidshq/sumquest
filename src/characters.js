@@ -23,11 +23,18 @@ export const icons = {
   princess: ['🪄', '👗', '💎', '🧣', '👑', '🐉'],
 };
 
+/** Shows just the head and shoulders when passed as `viewBox` to avatar(). */
+export const BUST_VIEWBOX = '54 10 72 72';
+
 /**
  * SVG markup for the hero, layered with each earned reward. `id` prefixes the
  * gradient id so two avatars on one page don't share (and clash on) it.
  */
-export function avatar(hero, earned, id = 'hero') {
+export function avatar(
+  hero,
+  earned,
+  { id = 'hero', viewBox = '0 0 180 220' } = {},
+) {
   const isWarrior = hero === 'warrior';
   const has = (reward) => earned.includes(reward);
 
@@ -105,7 +112,7 @@ export function avatar(hero, earned, id = 'hero') {
     : '';
 
   // Layers are drawn back to front.
-  return `<svg viewBox="0 0 180 220" role="img" aria-label="${hero} with ${earned.length} rewards">
+  return `<svg viewBox="${viewBox}" role="img" aria-label="${hero} with ${earned.length} rewards">
     <defs>
       <linearGradient id="${id}-metal"><stop stop-color="#e2eff8"/><stop offset="1" stop-color="#718ba8"/></linearGradient>
     </defs>
