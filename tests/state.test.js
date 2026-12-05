@@ -208,3 +208,13 @@ test('starting over resets only the current hero', () => {
   assert.equal(restarted.sound, false);
   assert.equal(restarted.parked.prince.realm, 2);
 });
+
+test('the dragon pose is kept per hero and bad values are dropped', () => {
+  assert.equal(freshState().dragonPose, 'shoulder');
+  assert.equal(normalize({ dragonPose: 'ride' }).dragonPose, 'ride');
+  assert.equal(normalize({ dragonPose: 'moon' }).dragonPose, 'shoulder');
+  const riding = { ...freshState(), dragonPose: 'ride' };
+  const princess = switchHero(riding, 'princess');
+  assert.equal(princess.dragonPose, 'shoulder');
+  assert.equal(switchHero(princess, 'prince').dragonPose, 'ride');
+});

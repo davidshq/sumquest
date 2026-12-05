@@ -79,6 +79,20 @@ button.treasure {
   border-color: #b18cf2;
   color: #ece3ff;
 }
+/* Where the dragon companion goes, chosen when it's won. */
+.dragon-poses {
+  justify-content: center;
+  margin-top: 10px;
+}
+.dragon-poses p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.dragon-poses button[aria-pressed='true'] {
+  background: #3f2f66;
+  border-color: #b18cf2;
+  font-weight: 700;
+}
 button:focus-visible,
 input:focus-visible {
   outline: 3px solid #fff;

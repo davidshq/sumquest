@@ -29,11 +29,12 @@ export const BUST_VIEWBOX = '54 10 72 72';
 /**
  * SVG markup for the hero, layered with each earned reward. `id` prefixes the
  * gradient id so two avatars on one page don't share (and clash on) it.
+ * `dragonPose` ('shoulder' or 'ride') places the dragon once it's earned.
  */
 export function avatar(
   hero,
   earned,
-  { id = 'hero', viewBox = '0 0 180 220' } = {},
+  { id = 'hero', viewBox = '0 0 180 220', dragonPose = 'shoulder' } = {},
 ) {
   const isPrince = hero === 'prince';
   const has = (reward) => earned.includes(reward);
@@ -99,25 +100,107 @@ export function avatar(
     <path d="M76 96Q90 117 104 96" fill="none" stroke="#ffdc7c" stroke-width="3"/>
     <path d="M90 104L97 113L90 122L83 113Z" fill="#83e5ec"/>`
       : '';
-  const dragon = has(5)
-    ? `
-    <g transform="translate(125 163)">
-      <path d="M3 10L-7 -12L15 -2L26 -18L31 10Z" fill="#7bc399" stroke="#356e60"/>
-      <ellipse cx="17" cy="18" rx="17" ry="14" fill="#65b984"/>
-      <circle cx="21" cy="2" r="13" fill="#8bd5a2"/>
-      <path d="M10 -7L9 -16L18 -10M26 -10L32 -17L32 -6" fill="#eac36d"/>
-      <circle cx="26" cy="0" r="3" fill="#293b35"/>
-      <path d="M6 23Q-18 26 -9 13" fill="none" stroke="#65b984" stroke-width="6"/>
-    </g>`
-    : '';
+  const lowerBody = isPrince ? '#4b6080' : has(1) ? '#b875d5' : '#719cc5';
+  const heroLayers = (dragonHead = '') =>
+    `${cape}${legs}${longHair}${dragonHead}${arms}${body}${head}${headwear}${weapon}${shield}${necklace}`;
+
+  let layers = heroLayers();
+  let shadow = 60;
+  if (has(5) && dragonPose === 'ride') {
+    // The hero shrinks and moves back to sit in the saddle; the dragon's body
+    // is drawn over the hero's legs so they look tucked in at its sides, and
+    // anything hanging below the saddle is clipped off.
+    shadow = 78;
+    layers = `
+    ${dragonWing('translate(-6 4)')}
+    <path d="M30 142Q2 152 6 180Q10 198 28 194" fill="none" stroke="${SCALES}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M26 186L42 194L24 204Z" fill="${SCALES}" stroke="${EDGE}" stroke-width="2"/>
+    <clipPath id="${id}-saddle"><rect x="-20" y="-20" width="220" height="162"/></clipPath>
+    <g clip-path="url(#${id}-saddle)"><g transform="translate(68 122) scale(.7) translate(-90 -150)">${layers}</g></g>
+    ${dragonLeg(46, 150)}${dragonLeg(130, 148)}
+    <path d="M24 140Q28 120 70 120Q120 116 146 126Q162 136 152 150Q140 160 122 156Q94 149 68 157Q36 164 24 140Z" fill="${SCALES}" stroke="${EDGE}" stroke-width="2"/>
+    <path d="M150 150Q138 159 122 156Q94 149 68 157L66 152Q94 144 122 150Q138 152 148 144Z" fill="${BELLY}"/>
+    <path d="M30 150Q32 132 50 134Q64 140 58 156" fill="none" stroke="${EDGE}" stroke-width="2"/>
+    <path d="M40 122L44 110L50 120L56 108L62 119M100 117L106 105L112 116L118 106L124 119" fill="${EDGE}"/>
+    <path d="M48 121Q70 128 94 121L90 146Q70 152 52 146Z" fill="#a8323e" stroke="#eac478" stroke-width="2"/>
+    <path d="M64 120L70 148" stroke="${lowerBody}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M62 146H78L76 154H60Z" fill="#594337"/>
+    <path d="M136 138Q160 124 148 100" fill="none" stroke="${SCALES}" stroke-width="18" stroke-linecap="round"/>
+    <path d="M142 138Q154 126 146 110" fill="none" stroke="${BELLY}" stroke-width="5" stroke-linecap="round"/>
+    ${dragonHead('translate(148 82) scale(.9)')}`;
+  } else if (has(5)) {
+    // Perched behind the hero: wings spread wide, tail curling out at the
+    // side, head peering over the hero's left shoulder (in front of long
+    // hair, behind the arm).
+    layers = `
+    ${dragonWing()}${dragonWing('matrix(-1 0 0 1 180 0)')}
+    <path d="M112 176Q166 190 166 150Q166 128 150 126" fill="none" stroke="${SCALES}" stroke-width="11" stroke-linecap="round"/>
+    <path d="M150 118L140 132L156 134Z" fill="${SCALES}" stroke="${EDGE}" stroke-width="2"/>
+    <path d="M78 112Q46 108 36 86" fill="none" stroke="${SCALES}" stroke-width="18" stroke-linecap="round"/>
+    ${heroLayers(dragonHead('translate(32 66) scale(1.05)'))}`;
+  }
 
   // Layers are drawn back to front.
-  return `<svg viewBox="${viewBox}" role="img" aria-label="${hero} with ${earned.length} rewards">
+  return `<svg viewBox="${viewBox}" role="img" aria-label="${label(hero, earned, dragonPose)}">
     <defs>
       <linearGradient id="${id}-metal"><stop stop-color="#e2eff8"/><stop offset="1" stop-color="#718ba8"/></linearGradient>
     </defs>
     <circle cx="90" cy="100" r="82" fill="#b18cf2" opacity=".1"/>
-    <ellipse cx="90" cy="204" rx="60" ry="8" fill="#101929"/>
-    ${cape}${legs}${longHair}${arms}${body}${head}${headwear}${weapon}${shield}${necklace}${dragon}
+    <ellipse cx="90" cy="204" rx="${shadow}" ry="8" fill="#101929"/>
+    ${layers}
   </svg>`;
+}
+
+function label(hero, earned, dragonPose) {
+  const text = `${hero} with ${earned.length} rewards`;
+  if (!earned.includes(5)) return text;
+  return dragonPose === 'ride'
+    ? `${text}, riding the dragon`
+    : `${text}, the dragon looking over their shoulder`;
+}
+
+const SCALES = '#2f8a5b';
+const EDGE = '#17523a';
+const BELLY = '#d9b45a';
+
+/**
+ * A snarling, front-facing dragon head centered on (0, 0), about 64 wide
+ * with its horns. `transform` places it.
+ */
+function dragonHead(transform) {
+  return `
+    <g transform="${transform}">
+      <path d="M-13 -15Q-24 -30 -32 -36Q-17 -33 -6 -20ZM13 -15Q24 -30 32 -36Q17 -33 6 -20Z" fill="#efe0b5" stroke="#8b7a4e"/>
+      <path d="M-20 -8L-31 -14L-24 0ZM20 -8L31 -14L24 0Z" fill="${EDGE}"/>
+      <path d="M-21 -6Q-22 -24 0 -25Q22 -24 21 -6L17 10Q0 20 -17 10Z" fill="${SCALES}" stroke="${EDGE}" stroke-width="2"/>
+      <path d="M-14 13Q0 30 14 13Q0 21 -14 13Z" fill="#7a1d24"/>
+      <path d="M-12 13L-10 21L-7 15ZM12 13L10 21L7 15ZM-4 16L-2 20L0 16L2 20L4 16Z" fill="#fffbe8"/>
+      <ellipse cx="0" cy="8" rx="13" ry="8" fill="#47a873" stroke="${EDGE}"/>
+      <ellipse cx="-5" cy="7" rx="2" ry="1.4" fill="#0f2a1e"/>
+      <ellipse cx="5" cy="7" rx="2" ry="1.4" fill="#0f2a1e"/>
+      <path d="M-17 -7Q-11 -13 -4 -6Q-11 -3 -17 -7ZM17 -7Q11 -13 4 -6Q11 -3 17 -7Z" fill="#ffd23f" stroke="#7a4a10" stroke-width=".8"/>
+      <ellipse cx="-10" cy="-7" rx="1.2" ry="3" fill="#1a1208"/>
+      <ellipse cx="10" cy="-7" rx="1.2" ry="3" fill="#1a1208"/>
+      <path d="M-20 -14L-3 -9M20 -14L3 -9" stroke="${EDGE}" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="-9" cy="-1" r="2.5" fill="#c9d3d8" opacity=".6"/>
+      <circle cx="-13" cy="-6" r="3.5" fill="#c9d3d8" opacity=".4"/>
+      <circle cx="9" cy="-1" r="2.5" fill="#c9d3d8" opacity=".6"/>
+      <circle cx="13" cy="-6" r="3.5" fill="#c9d3d8" opacity=".4"/>
+    </g>`;
+}
+
+/** A spread bat wing rooted behind the hero's left shoulder. */
+function dragonWing(transform = '') {
+  return `
+    <g transform="${transform}">
+      <path d="M82 110L14 22Q22 46 20 60Q8 56 2 62Q14 72 16 86Q6 86 2 94Q22 98 34 112Z" fill="#3c6f58" stroke="${EDGE}" stroke-width="2"/>
+      <path d="M82 110L20 60M82 110L16 86" stroke="${EDGE}" stroke-width="2"/>
+    </g>`;
+}
+
+/** A lean leg with three claws, from (x, y) inside the body to the ground. */
+function dragonLeg(x, y) {
+  return `
+    <path d="M${x - 9} ${y}H${x + 9}L${x + 5} 196H${x - 5}Z" fill="${SCALES}" stroke="${EDGE}" stroke-width="2"/>
+    <path d="M${x - 6} 196l-3 6l6 -2M${x} 196l0 7l4 -6M${x + 5} 196l4 6l0 -6" fill="#efe0b5" stroke="#efe0b5" stroke-width="2"/>`;
 }

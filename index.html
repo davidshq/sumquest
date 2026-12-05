@@ -60,6 +60,16 @@
           </div>
           <p id="heroNote" class="muted" role="status"></p>
           <div id="items" class="items"></div>
+          <div
+            id="dragonPose"
+            class="row dragon-poses"
+            role="group"
+            aria-label="Your dragon"
+            hidden
+          >
+            <button data-pose="shoulder">🐉 Over my shoulder</button
+            ><button data-pose="ride">🐲 Riding</button>
+          </div>
           <div class="track"><div id="rewardProgress"></div></div>
           <div id="rewardGoal" class="muted"></div>
           <div class="stats">
@@ -75,6 +85,18 @@
         <button id="chest" aria-label="Open treasure chest">🎁</button>
         <p id="rewardText"></p>
         <button id="claim" class="treasure">Open treasure chest</button>
+        <div
+          id="dragonChoice"
+          class="row dragon-poses"
+          role="group"
+          aria-labelledby="dragonChoiceLabel"
+          hidden
+        >
+          <p id="dragonChoiceLabel">Where will your dragon go?</p>
+          <button class="treasure" data-pose="shoulder">
+            🐉 Looking over my shoulder</button
+          ><button class="treasure" data-pose="ride">🐲 I'll ride it!</button>
+        </div>
       </section>
       <section id="arrival" aria-labelledby="arrivalTitle" hidden>
         <div id="arrivalScene" class="scene"></div>

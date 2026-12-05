@@ -26,6 +26,8 @@ const RANKS = [
   'DRAGON HERO',
 ];
 const LAST_REALM = realms.length - 1;
+// The last realm's treasure is the dragon companion.
+const DRAGON = LAST_REALM;
 
 const byId = (id) => document.getElementById(id);
 // Phones get an on-screen number pad: the system keyboard would cover the board.
@@ -104,8 +106,8 @@ const hasUnsavedWork = () =>
   (state.answer !== '' || Object.values(state.scratch).some(Boolean));
 
 function renderHero() {
-  const { hero, earned, realm } = state;
-  byId('avatar').innerHTML = avatar(hero, earned);
+  const { hero, earned, realm, dragonPose } = state;
+  byId('avatar').innerHTML = avatar(hero, earned, { dragonPose });
   byId('heroName').textContent =
     (hero === 'prince' ? 'Prince' : 'Princess') + ' of the Realms';
   byId('rank').textContent = RANKS[earned.length];
@@ -134,7 +136,15 @@ function renderHero() {
   byId('heroBust').innerHTML = avatar(hero, earned, {
     id: 'bust',
     viewBox: BUST_VIEWBOX,
+    dragonPose,
   });
+  // Once the dragon is won, the hero card lets the player move it.
+  byId('dragonPose').hidden = !earned.includes(DRAGON);
+  for (const button of byId('dragonPose').querySelectorAll('button'))
+    button.setAttribute(
+      'aria-pressed',
+      String(button.dataset.pose === dragonPose),
+    );
   byId('heroButtonRank').textContent = RANKS[earned.length];
   byId('heroButtonProgress').style.width = byId('rewardProgress').style.width;
   byId('heroButton').setAttribute(
@@ -311,7 +321,10 @@ function renderArrival() {
   // The hero stands in the scene of the realm they are entering.
   byId('arrivalScene').innerHTML =
     scene(realm, 'arrival', { label: `${realms[realm]} illustration` }) +
-    `<div class="arrival-hero">${avatar(state.hero, state.earned, { id: 'arrival' })}</div>`;
+    `<div class="arrival-hero">${avatar(state.hero, state.earned, {
+      id: 'arrival',
+      dragonPose: state.dragonPose,
+    })}</div>`;
   byId('arrivalStep').textContent =
     `REALM ${realm + 1} OF ${realms.length} · ${topics[realm].toUpperCase()}`;
   byId('arrivalTitle').textContent = realms[realm];
@@ -357,6 +370,10 @@ function render() {
       rewards[state.hero][state.pending].toLowerCase() +
       ' awaits your hero.';
   }
+  // The dragon is claimed by choosing where it goes.
+  const choosingDragon = state.pending === DRAGON;
+  byId('claim').hidden = choosingDragon;
+  byId('dragonChoice').hidden = !choosingDragon;
   renderBoard();
   persist();
 }
@@ -506,6 +523,16 @@ document.addEventListener('click', (event) => {
   if (!event.target.closest('#menuBox, #menu')) setMenuOpen(false);
 });
 byId('claim').onclick = byId('chest').onclick = claimTreasure;
+for (const group of ['dragonChoice', 'dragonPose'])
+  for (const button of byId(group).querySelectorAll('button'))
+    button.onclick = () => {
+      state.dragonPose = button.dataset.pose;
+      if (state.pending === DRAGON) claimTreasure();
+      else {
+        play('click');
+        render();
+      }
+    };
 // Each hero has their own adventure; switching picks up where that hero
 // left off.
 for (const hero of HEROES)

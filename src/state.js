@@ -5,6 +5,10 @@ export const ROUNDS = 3;
 
 export const HEROES = ['prince', 'princess'];
 
+// Where the dragon companion (the last realm's treasure) goes: peering over
+// the hero's shoulder, or carrying the hero on its back.
+export const DRAGON_POSES = ['shoulder', 'ride'];
+
 // One hero's adventure. Each hero has their own, so the treasures have to be
 // won twice: once as the prince and once as the princess.
 export const freshProgress = () => ({
@@ -30,6 +34,8 @@ export const freshProgress = () => ({
   // Realm whose arrival scene is showing, or null. New adventures open on
   // the first realm's scene.
   arrival: 0,
+  // Chosen when the dragon is won; can be changed later on the hero card.
+  dragonPose: 'shoulder',
 });
 
 export const freshState = () => ({
@@ -136,6 +142,8 @@ function normalizeProgress(saved) {
   if (isInt(saved.pending, 0, REALMS - 1)) state.pending = saved.pending;
   // Unlike a new adventure, a loaded save only shows a scene if one was open.
   state.arrival = isInt(saved.arrival, 0, REALMS - 1) ? saved.arrival : null;
+  if (DRAGON_POSES.includes(saved.dragonPose))
+    state.dragonPose = saved.dragonPose;
 
   if (
     Array.isArray(saved.cleared) &&

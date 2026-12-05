@@ -19,3 +19,14 @@ test('avatar can be cropped with a viewBox', () => {
     /viewBox="1 2 3 4"/,
   );
 });
+
+test('the dragon appears only once earned, in the chosen pose', () => {
+  assert.doesNotMatch(avatar('prince', [0, 1, 2, 3, 4]), /dragon/);
+  const shoulder = avatar('prince', [0, 1, 2, 3, 4, 5]);
+  assert.match(shoulder, /dragon looking over their shoulder/);
+  const ride = avatar('princess', [5], { dragonPose: 'ride' });
+  assert.match(ride, /riding the dragon/);
+  // The rider is shrunk onto the dragon's back.
+  assert.match(ride, /scale\(\.7\)/);
+  assert.doesNotMatch(shoulder, /scale\(\.7\)/);
+});
