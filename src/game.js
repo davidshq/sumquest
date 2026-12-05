@@ -521,11 +521,6 @@ byId('teach').onclick = () => {
   play('hint');
   setTutorialStep(0);
 };
-byId('hint').onclick = () => {
-  if (state.done) return;
-  play('hint');
-  setTutorialStep(Math.min(state.tutorialStep + 1, currentSteps().length - 1));
-};
 byId('prev').onclick = () =>
   setTutorialStep(Math.max(0, state.tutorialStep - 1));
 byId('forward').onclick = () =>

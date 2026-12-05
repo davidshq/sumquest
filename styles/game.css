@@ -73,11 +73,6 @@ button.primary {
   border-color: #69d8b0;
   font-weight: 700;
 }
-button.gold {
-  background: #55401e;
-  border-color: #cba755;
-  color: #ffe2a1;
-}
 /* Gold is kept for target numbers; treasure and rewards use violet. */
 button.treasure {
   background: #3f2f66;
@@ -598,9 +593,6 @@ footer {
   }
   #intro .row {
     flex-wrap: nowrap;
-  }
-  .long-label {
-    display: none;
   }
   #intro .row button {
     flex: 1 1 auto;
