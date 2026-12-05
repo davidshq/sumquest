@@ -25,7 +25,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      // "reload" skips the HTTP cache, so the offline copy is never a mix
+      // of old and new files.
+      .then((cache) =>
+        cache.addAll(
+          ASSETS.map((url) => new Request(url, { cache: 'reload' })),
+        ),
+      )
       // Take over from an older worker straight away instead of waiting
       // for every tab to close.
       .then(() => self.skipWaiting()),
@@ -50,7 +56,10 @@ self.addEventListener('activate', (event) => {
 
 async function networkFirst(request) {
   try {
-    const response = await fetch(request);
+    // "no-cache" makes the browser check with the server instead of using
+    // its HTTP cache. Otherwise, right after a deploy, a stale module can be
+    // mixed with fresh ones and the game fails to start.
+    const response = await fetch(request, { cache: 'no-cache' });
     if (response.ok) {
       const cache = await caches.open(CACHE);
       await cache.put(request, response.clone());
