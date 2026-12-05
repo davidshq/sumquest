@@ -5,6 +5,7 @@ import {
   regionTotals,
   answerFor,
   layoutNames,
+  wrongAnswerMessage,
 } from '../src/puzzles.js';
 import { tutorialSteps } from '../src/tutorials.js';
 
@@ -86,4 +87,42 @@ test('every corner and region has a name for screen readers', () => {
     assert.equal(names.regions.length, puzzle.regions.length);
     assert.equal(new Set(names.corners).size, names.corners.length);
   }
+});
+
+test('tutorials name the classroom words for a bundle and a letter', () => {
+  const bundle = tutorialSteps(makePuzzle(2), 2)[0].text;
+  assert.match(bundle, /expression/);
+  const letters = tutorialSteps(makePuzzle(4), 4)[0].text;
+  assert.match(letters, /variable/);
+});
+
+test('tutorials say why halving two equal copies is allowed', () => {
+  for (const realm of [4, 5]) {
+    const halving = tutorialSteps(makePuzzle(realm), realm).find(
+      (step) => step.title === 'Find one copy of h',
+    );
+    assert.match(halving.text, /half/);
+  }
+});
+
+test('a wrong answer is diagnosed when it is a common mistake', () => {
+  const puzzle = makePuzzle(3);
+  const totals = regionTotals(puzzle);
+  const answer = answerFor(puzzle);
+  assert.equal(wrongAnswerMessage(puzzle, answer), null);
+  assert.equal(wrongAnswerMessage(puzzle, String(answer)), null);
+  assert.match(wrongAnswerMessage(puzzle, totals[1]), /whole region/);
+  assert.match(
+    wrongAnswerMessage(puzzle, puzzle.values[puzzle.target[0]]),
+    /one gold corner/,
+  );
+  assert.equal(wrongAnswerMessage(puzzle, 1000), 'Not quite. Try again!');
+});
+
+test('the correct answer is never diagnosed as a mistake', () => {
+  for (let realm = 0; realm < 6; realm++)
+    for (let i = 0; i < 100; i++) {
+      const puzzle = makePuzzle(realm, i % 6);
+      assert.equal(wrongAnswerMessage(puzzle, answerFor(puzzle)), null);
+    }
 });

@@ -62,7 +62,7 @@ export function tutorialSteps(puzzle, realm) {
     const steps = [
       step(
         'Spot the shared corners',
-        'Both squares count the same middle corners. Think of them as one bundle.',
+        'Both squares count the same middle corners. Think of them as one bundle. Teachers call a bundle like this an expression.',
         '? + ? = shared bundle',
         [1, 4],
         [0, 1],
@@ -117,7 +117,7 @@ export function tutorialSteps(puzzle, realm) {
     return [
       step(
         'Equal letters',
-        'Every h represents the same value.',
+        'Every h represents the same value. A letter that stands for a number is called a variable.',
         'h + h = 2 × h',
         [0, 4],
         [0],
@@ -131,7 +131,7 @@ export function tutorialSteps(puzzle, realm) {
       ),
       step(
         'Find one copy of h',
-        'Divide the combined value into two equal parts.',
+        'The two copies of h are equal, so each one is half of the combined value.',
         `${twoH} ÷ 2 = ${h}`,
         [0, 4],
         [0],
@@ -176,7 +176,7 @@ export function tutorialSteps(puzzle, realm) {
     ),
     step(
       'Find one copy of h',
-      'Divide the combined value into two equal parts.',
+      'The two copies of h are equal, so each one is half of the combined value.',
       `${twoH} ÷ 2 = ${h}`,
       [0, 1],
       [0],

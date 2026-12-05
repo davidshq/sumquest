@@ -180,3 +180,18 @@ export const regionTotals = (puzzle) =>
 
 export const answerFor = (puzzle) =>
   sum(puzzle.target.map((corner) => puzzle.values[corner]));
+
+/**
+ * Why an answer is wrong, as a message for the player, or null if it is
+ * right. The two usual slips are answering with a whole region's total and
+ * answering with one gold corner instead of their sum.
+ */
+export function wrongAnswerMessage(puzzle, answer) {
+  const value = Number(answer);
+  if (value === answerFor(puzzle)) return null;
+  if (regionTotals(puzzle).includes(value))
+    return "That's a whole region's total. The question asks only about the gold corners.";
+  if (puzzle.target.some((corner) => puzzle.values[corner] === value))
+    return "That's one gold corner. Add all the gold corners together.";
+  return 'Not quite. Try again!';
+}

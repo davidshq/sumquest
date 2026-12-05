@@ -1,7 +1,7 @@
 import {
   makePuzzle,
   regionTotals,
-  answerFor,
+  wrongAnswerMessage,
   topics,
   realms,
   instructions,
@@ -398,9 +398,10 @@ function render() {
 
 function checkAnswer() {
   if (state.done || !state.answer) return;
-  if (Number(state.answer) !== answerFor(state.puzzle)) {
+  const mistake = wrongAnswerMessage(state.puzzle, state.answer);
+  if (mistake) {
     play('bad');
-    showMessage('Not quite. Try again!', 'bad');
+    showMessage(mistake, 'bad');
     byId('answerInput').select();
     return;
   }
