@@ -1,5 +1,6 @@
 const PREFIX = 'sumquest-v1:';
 const PROFILE_LIST_KEY = PREFIX + 'profiles';
+const CURRENT_PROFILE_KEY = PREFIX + 'current';
 const DEFAULT_PROFILES = ['Player 1'];
 
 // Saves live under their own prefix so no player name can collide with the
@@ -41,6 +42,22 @@ export function profiles() {
       return list;
   } catch {}
   return [...DEFAULT_PROFILES];
+}
+
+/** The profile played last, so the game reopens on it; else the first. */
+export function currentProfile() {
+  const list = profiles();
+  try {
+    const name = localStorage.getItem(CURRENT_PROFILE_KEY);
+    if (list.includes(name)) return name;
+  } catch {}
+  return list[0];
+}
+
+export function setCurrentProfile(name) {
+  try {
+    localStorage.setItem(CURRENT_PROFILE_KEY, name);
+  } catch {}
 }
 
 export function addProfile(name) {

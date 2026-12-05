@@ -11,7 +11,14 @@ import {
 import { tutorialSteps } from './tutorials.js';
 import { avatar, rewards, icons, BUST_VIEWBOX } from './characters.js';
 import { play as playSound, playFinale } from './audio.js';
-import { load, save, profiles, addProfile } from './storage.js';
+import {
+  load,
+  save,
+  profiles,
+  addProfile,
+  currentProfile,
+  setCurrentProfile,
+} from './storage.js';
 import { normalize, switchHero, restartHero, HEROES, ROUNDS } from './state.js';
 import { scene, realmStories } from './scenes.js';
 import { finaleScene, CUES } from './finale.js';
@@ -40,7 +47,7 @@ const inputMode = () => (phoneQuery.matches ? 'none' : 'numeric');
 let padTarget = 'answerInput';
 // Phones show the hero card as a full-screen view opened from the header.
 const narrowQuery = matchMedia(PHONE_WIDTH);
-let profile = profiles()[0];
+let profile = currentProfile();
 let heroNoteTimer;
 let stopMusic = () => {};
 let state;
@@ -78,14 +85,19 @@ function startPuzzle() {
   state.scratch = {};
   state.answer = '';
   state.done = false;
-  // The guided tutorial opens by itself on each realm's first challenge.
-  state.tutorialStep = state.round === 0 && !state.bonus ? 0 : -1;
+  // The guided tutorial opens by itself on each realm's first challenge,
+  // but not when revisiting a realm whose treasure is already won.
+  state.tutorialStep =
+    state.round === 0 && !state.bonus && !state.earned.includes(state.realm)
+      ? 0
+      : -1;
   showMessage('');
   render();
 }
 
 function switchProfile(name) {
   profile = name;
+  setCurrentProfile(name);
   state = normalize(load(name));
   byId('heroNote').textContent = '';
   resume();
@@ -618,6 +630,8 @@ byId('restart').onclick = () => {
     byId('heroNote').textContent = '';
     setMenuOpen(false);
     startPuzzle();
+    // A new adventure opens on the first realm's arrival scene.
+    byId('arrivalContinue').focus();
   }
 };
 

@@ -7,7 +7,14 @@ import {
   switchHero,
   restartHero,
 } from '../src/state.js';
-import { load, save, profiles, addProfile } from '../src/storage.js';
+import {
+  load,
+  save,
+  profiles,
+  addProfile,
+  currentProfile,
+  setCurrentProfile,
+} from '../src/storage.js';
 
 // Minimal in-memory localStorage for Node.
 function stubStorage() {
@@ -37,6 +44,16 @@ test('v1 saves are read from the legacy key and moved on save', () => {
   save('Ada', { xp: 300 });
   assert.equal(data.has('sumquest-v1:Ada'), false);
   assert.equal(load('Ada').xp, 300);
+});
+
+test('the last-played profile is remembered if it still exists', () => {
+  stubStorage();
+  assert.equal(currentProfile(), 'Player 1');
+  addProfile('Ada');
+  setCurrentProfile('Ada');
+  assert.equal(currentProfile(), 'Ada');
+  setCurrentProfile('Nobody');
+  assert.equal(currentProfile(), 'Player 1');
 });
 
 test('a corrupted profile list falls back to the default', () => {
