@@ -151,11 +151,13 @@ footer {
   color: #b8cee3;
   font-size: 12px;
 }
+/* Kept in the page when empty (no display: none) so screen readers still
+   announce the status message when it appears. */
 #heroNote {
-  margin: 6px 0 0;
+  margin: 0;
 }
-#heroNote:empty {
-  display: none;
+#heroNote:not(:empty) {
+  margin-top: 6px;
 }
 .stats {
   display: grid;
