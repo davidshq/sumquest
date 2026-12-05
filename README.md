@@ -20,9 +20,9 @@ Open http://localhost:8000. Alternatively `npm start` runs the same command. Use
 
 For itch.io, zip the **contents** of the project (index.html at the archive root), upload as an HTML game and enable browser play. For Cloudflare Pages or Netlify, publish this directory as a static site, with no build command.
 
-## Install and offline play
+## Install and saves
 
-On a supported browser, use Install app or Add to Home Screen. The service worker caches the game on its first successful visit over HTTPS or localhost. Offline mode is available after caching finishes. Browser storage holds each local player profile, progress, scratch work and equipment. Clearing site data removes saves. No accounts, analytics, external assets or network APIs are required.
+On a supported browser, use Install app or Add to Home Screen. The service worker caches the game on its first successful visit over HTTPS or localhost, so it keeps working without a connection once cached. Today, browser storage holds each local player profile, progress, scratch work and equipment, and clearing site data removes saves. Online features such as accounts may be added later.
 
 ## Development
 

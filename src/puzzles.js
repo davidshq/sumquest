@@ -183,15 +183,15 @@ export const answerFor = (puzzle) =>
 
 /**
  * Why an answer is wrong, as a message for the player, or null if it is
- * right. The two usual slips are answering with a whole region's total and
- * answering with one gold corner instead of their sum.
+ * right. The one slip the game can name without giving anything away is
+ * answering with a whole region's total, which is printed on the board.
+ * Hidden corner values are never confirmed, or typing 1 to 9 would reveal
+ * them.
  */
 export function wrongAnswerMessage(puzzle, answer) {
   const value = Number(answer);
   if (value === answerFor(puzzle)) return null;
   if (regionTotals(puzzle).includes(value))
     return "That's a whole region's total. The question asks only about the gold corners.";
-  if (puzzle.target.some((corner) => puzzle.values[corner] === value))
-    return "That's one gold corner. Add all the gold corners together.";
   return 'Not quite. Try again!';
 }

@@ -12,7 +12,7 @@ import { tutorialSteps } from './tutorials.js';
 
 const FAN_REALM = 5;
 
-/** Puzzles per printed page: realm 6's taller fan board fits two. */
+/** Puzzles per printed page: realm 6's fan is dense, so it prints larger. */
 export const perPage = (realm) => (realm === FAN_REALM ? 2 : 4);
 
 /**

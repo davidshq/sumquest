@@ -105,18 +105,32 @@ test('tutorials say why halving two equal copies is allowed', () => {
   }
 });
 
+// A random source that hands out the given fractions in order.
+const sequence = (fractions) => {
+  let i = 0;
+  return () => fractions[i++ % fractions.length];
+};
+
 test('a wrong answer is diagnosed when it is a common mistake', () => {
-  const puzzle = makePuzzle(3);
-  const totals = regionTotals(puzzle);
-  const answer = answerFor(puzzle);
-  assert.equal(wrongAnswerMessage(puzzle, answer), null);
-  assert.equal(wrongAnswerMessage(puzzle, String(answer)), null);
-  assert.match(wrongAnswerMessage(puzzle, totals[1]), /whole region/);
-  assert.match(
-    wrongAnswerMessage(puzzle, puzzle.values[puzzle.target[0]]),
-    /one gold corner/,
-  );
+  // Realm 4 with values 1-6: left total 1+2+5+4 = 12, right 2+3+6+5 = 16,
+  // answer 3 + 6 = 9.
+  const puzzle = makePuzzle(3, 0, sequence([0, 0.12, 0.23, 0.34, 0.45, 0.56]));
+  assert.deepEqual(puzzle.values, [1, 2, 3, 4, 5, 6]);
+  assert.equal(wrongAnswerMessage(puzzle, 9), null);
+  assert.equal(wrongAnswerMessage(puzzle, '9'), null);
+  assert.match(wrongAnswerMessage(puzzle, 12), /whole region/);
+  assert.match(wrongAnswerMessage(puzzle, 16), /whole region/);
   assert.equal(wrongAnswerMessage(puzzle, 1000), 'Not quite. Try again!');
+});
+
+test('a hidden corner value gets the plain message, so nothing leaks', () => {
+  // Otherwise typing 1 to 9 would reveal every gold corner.
+  const puzzle = makePuzzle(3, 0, sequence([0, 0.12, 0.23, 0.34, 0.45, 0.56]));
+  for (const corner of puzzle.unknown)
+    assert.equal(
+      wrongAnswerMessage(puzzle, puzzle.values[corner]),
+      'Not quite. Try again!',
+    );
 });
 
 test('the correct answer is never diagnosed as a mistake', () => {
