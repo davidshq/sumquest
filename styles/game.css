@@ -156,6 +156,12 @@ footer {
   color: #b8cee3;
   font-size: 12px;
 }
+#heroNote {
+  margin: 6px 0 0;
+}
+#heroNote:empty {
+  display: none;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -462,7 +468,7 @@ footer {
   .hero svg {
     max-height: 180px;
   }
-  /* Name and the Warrior/Princess choice share a line. */
+  /* Name and the Prince/Princess choice share a line. */
   .hero h2 {
     display: inline-block;
     margin: 2px 12px 4px 0;

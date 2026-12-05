@@ -3,7 +3,11 @@ import { realms, makePuzzle } from './puzzles.js';
 const REALMS = realms.length;
 export const ROUNDS = 3;
 
-export const freshState = () => ({
+export const HEROES = ['prince', 'princess'];
+
+// One hero's adventure. Each hero has their own, so the treasures have to be
+// won twice: once as the prince and once as the princess.
+export const freshProgress = () => ({
   realm: 0,
   round: 0,
   // Bonus practice: endless extra puzzles after finishing the last realm.
@@ -17,8 +21,6 @@ export const freshState = () => ({
   // Index into tutorialSteps(), or -1 when the tutorial is closed.
   tutorialStep: 0,
   done: false,
-  sound: true,
-  hero: 'warrior',
   earned: [],
   // Challenge rounds (0-2) completed in each realm. A realm's treasure
   // unlocks once all three distinct rounds are cleared.
@@ -28,6 +30,30 @@ export const freshState = () => ({
   // Realm whose arrival scene is showing, or null. New adventures open on
   // the first realm's scene.
   arrival: 0,
+});
+
+export const freshState = () => ({
+  sound: true,
+  hero: 'prince',
+  ...freshProgress(),
+  // Saved adventures of the heroes not being played, by hero.
+  parked: {},
+});
+
+/** Park the current hero's adventure and pick up `hero`'s (or a new one). */
+export function switchHero(state, hero) {
+  if (hero === state.hero) return state;
+  const { hero: current, sound, parked, ...progress } = state;
+  const { [hero]: next = freshProgress(), ...others } = parked;
+  return { ...next, hero, sound, parked: { ...others, [current]: progress } };
+}
+
+/** Start the current hero's adventure again; other heroes keep theirs. */
+export const restartHero = ({ hero, sound, parked }) => ({
+  ...freshState(),
+  hero,
+  sound,
+  parked,
 });
 
 const isInt = (value, min, max) =>
@@ -74,11 +100,28 @@ function isPuzzle(puzzle, realm) {
  *
  * Older saves are upgraded: v1 used `level`, `free` and `wins` (a win count
  * per realm, not which rounds were won). A puzzle saved in the old format
- * is dropped, and the game generates a new one.
+ * is dropped, and the game generates a new one. Saves from before each hero
+ * had their own adventure give it to the hero being played, and the
+ * "warrior" is now the prince.
  */
 export function normalize(saved) {
   const state = freshState();
   if (!isPlainObject(saved)) return state;
+  Object.assign(state, normalizeProgress(saved));
+  const hero = saved.hero === 'warrior' ? 'prince' : saved.hero;
+  if (HEROES.includes(hero)) state.hero = hero;
+  if (typeof saved.sound === 'boolean') state.sound = saved.sound;
+  if (isPlainObject(saved.parked)) {
+    for (const other of HEROES) {
+      if (other !== state.hero && isPlainObject(saved.parked[other]))
+        state.parked[other] = normalizeProgress(saved.parked[other]);
+    }
+  }
+  return state;
+}
+
+function normalizeProgress(saved) {
+  const state = freshProgress();
 
   const realm = saved.realm ?? saved.level;
   const bonus = saved.bonus ?? saved.free;
@@ -88,9 +131,6 @@ export function normalize(saved) {
   if (isInt(saved.xp, 0, Number.MAX_SAFE_INTEGER)) state.xp = saved.xp;
   if (isInt(saved.solved, 0, Number.MAX_SAFE_INTEGER))
     state.solved = saved.solved;
-  if (saved.hero === 'warrior' || saved.hero === 'princess')
-    state.hero = saved.hero;
-  if (typeof saved.sound === 'boolean') state.sound = saved.sound;
   if (isIntList(saved.earned, 0, REALMS - 1))
     state.earned = [...new Set(saved.earned)];
   if (isInt(saved.pending, 0, REALMS - 1)) state.pending = saved.pending;

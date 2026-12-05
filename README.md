@@ -1,6 +1,6 @@
 # SumQuest — Heroes of the Six Realms
 
-A free, untimed math adventure that teaches region sums and algebraic reasoning. Choose a warrior or princess, solve puzzles, and unlock equipment by completing three challenges in each of six realms. Gold circles identify the values whose combined sum is the answer. All editable circles are optional scratch work; only the separate answer box is graded. Hints never reduce rewards.
+A free, untimed math adventure that teaches region sums and algebraic reasoning. Choose a prince or princess, solve puzzles, and unlock equipment by completing three challenges in each of six realms. Each hero has their own adventure, so every treasure is won twice: once as the prince and once as the princess. Gold circles identify the values whose combined sum is the answer. All editable circles are optional scratch work; only the separate answer box is graded. Hints never reduce rewards.
 
 ## Run locally
 

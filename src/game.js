@@ -11,7 +11,7 @@ import { tutorialSteps } from './tutorials.js';
 import { avatar, rewards, icons, BUST_VIEWBOX } from './characters.js';
 import { play as playSound } from './audio.js';
 import { load, save, profiles, addProfile } from './storage.js';
-import { freshState, normalize, ROUNDS } from './state.js';
+import { normalize, switchHero, restartHero, HEROES, ROUNDS } from './state.js';
 import { scene, realmStories } from './scenes.js';
 
 // Rank title by number of treasures earned.
@@ -37,6 +37,7 @@ let padTarget = 'answerInput';
 // Phones show the hero card as a full-screen view opened from the header.
 const narrowQuery = matchMedia(PHONE_WIDTH);
 let profile = profiles()[0];
+let heroNoteTimer;
 let state;
 
 const play = (sound) => playSound(sound, state.sound);
@@ -81,6 +82,12 @@ function startPuzzle() {
 function switchProfile(name) {
   profile = name;
   state = normalize(load(name));
+  byId('heroNote').textContent = '';
+  resume();
+}
+
+// Show the loaded adventure, or start its first puzzle if it's brand new.
+function resume() {
   if (!state.puzzle) startPuzzle();
   else {
     render();
@@ -99,9 +106,9 @@ function renderHero() {
   const { hero, earned, realm } = state;
   byId('avatar').innerHTML = avatar(hero, earned);
   byId('heroName').textContent =
-    (hero === 'warrior' ? 'Warrior' : 'Princess') + ' of the Realms';
+    (hero === 'prince' ? 'Prince' : 'Princess') + ' of the Realms';
   byId('rank').textContent = RANKS[earned.length];
-  for (const choice of ['warrior', 'princess']) {
+  for (const choice of HEROES) {
     byId(choice).className = hero === choice ? 'primary' : '';
     byId(choice).setAttribute('aria-pressed', String(hero === choice));
   }
@@ -493,11 +500,21 @@ document.addEventListener('click', (event) => {
   if (!event.target.closest('#menuBox, #menu')) setMenuOpen(false);
 });
 byId('claim').onclick = byId('chest').onclick = claimTreasure;
-for (const hero of ['warrior', 'princess'])
+// Each hero has their own adventure; switching picks up where that hero
+// left off.
+for (const hero of HEROES)
   byId(hero).onclick = () => {
-    state.hero = hero;
+    if (hero === state.hero) return;
+    const previous = state.hero;
+    state = switchHero(state, hero);
+    // Switching swaps the whole adventure, so say the old one isn't lost.
+    // The note fades after a while so it doesn't crowd the hero card.
+    const note = byId('heroNote');
+    note.textContent = `Your ${previous}'s adventure is saved. Switch back any time.`;
+    clearTimeout(heroNoteTimer);
+    heroNoteTimer = setTimeout(() => (note.textContent = ''), 6000);
     play('click');
-    render();
+    resume();
   };
 byId('teach').onclick = () => {
   if (state.done) return;
@@ -533,8 +550,11 @@ byId('sound').onclick = () => {
 byId('menu').onclick = () => setMenuOpen(byId('menuBox').hidden);
 byId('resume').onclick = () => setMenuOpen(false);
 byId('restart').onclick = () => {
-  if (confirm('Start a new adventure? This resets this player’s progress.')) {
-    state = freshState();
+  if (
+    confirm(`Start a new adventure? This resets the ${state.hero}’s progress.`)
+  ) {
+    state = restartHero(state);
+    byId('heroNote').textContent = '';
     setMenuOpen(false);
     startPuzzle();
   }

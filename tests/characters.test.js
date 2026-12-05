@@ -4,8 +4,8 @@ import { avatar } from '../src/characters.js';
 
 test('avatar gradient ids are prefixed so two avatars can share a page', () => {
   // Silver armor (reward 2) and the sword (reward 0) both use the gradient.
-  const a = avatar('warrior', [0, 2], { id: 'card' });
-  const b = avatar('warrior', [0, 2], { id: 'portrait' });
+  const a = avatar('prince', [0, 2], { id: 'card' });
+  const b = avatar('prince', [0, 2], { id: 'portrait' });
   assert.match(a, /id="card-metal"/);
   assert.equal(a.match(/url\(#card-metal\)/g).length, 2);
   assert.match(b, /id="portrait-metal"/);

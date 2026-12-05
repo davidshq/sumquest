@@ -1,6 +1,6 @@
 // Reward i is earned by clearing realm i.
 export const rewards = {
-  warrior: [
+  prince: [
     'Iron sword',
     'Oak shield',
     'Silver armor',
@@ -19,7 +19,7 @@ export const rewards = {
 };
 
 export const icons = {
-  warrior: ['⚔️', '🛡️', '🦺', '🧣', '👑', '🐉'],
+  prince: ['⚔️', '🛡️', '🦺', '🧣', '👑', '🐉'],
   princess: ['🪄', '👗', '💎', '🧣', '👑', '🐉'],
 };
 
@@ -35,25 +35,25 @@ export function avatar(
   earned,
   { id = 'hero', viewBox = '0 0 180 220' } = {},
 ) {
-  const isWarrior = hero === 'warrior';
+  const isPrince = hero === 'prince';
   const has = (reward) => earned.includes(reward);
 
   const cape = has(3)
-    ? `<path d="M60 92Q90 82 120 92L148 190Q90 213 32 190Z" fill="${isWarrior ? '#aa3048' : '#8659cb'}" stroke="#eac478" stroke-width="2"/>`
+    ? `<path d="M60 92Q90 82 120 92L148 190Q90 213 32 190Z" fill="${isPrince ? '#aa3048' : '#8659cb'}" stroke="#eac478" stroke-width="2"/>`
     : '';
   const legs = `
     <path d="M67 149L62 191H82L90 153L98 191H118L113 149" fill="#4b6080"/>
     <path d="M62 185L56 200H84V185M98 185V200H126L118 185" fill="#594337"/>`;
-  const longHair = isWarrior
+  const longHair = isPrince
     ? ''
     : '<path d="M60 45Q45 60 48 125Q90 140 132 125L123 59Q110 22 90 31Z" fill="#79492f"/>';
   const arms = `
-    <path d="M65 98L43 120L36 145L49 151L67 123M115 98L137 120L144 145L131 151L113 123" fill="${isWarrior ? '#537d82' : '#aa82c9'}" stroke="#35495c" stroke-width="2"/>
+    <path d="M65 98L43 120L36 145L49 151L67 123M115 98L137 120L144 145L131 151L113 123" fill="${isPrince ? '#537d82' : '#aa82c9'}" stroke="#35495c" stroke-width="2"/>
     <circle cx="42" cy="146" r="8" fill="#e9bc95"/>
     <circle cx="138" cy="146" r="8" fill="#e9bc95"/>`;
-  // Warrior: tunic that turns to metal with the silver armor (reward 2).
+  // Prince: tunic that turns to metal with the silver armor (reward 2).
   // Princess: gown that changes colour with the royal dress (reward 1).
-  const body = isWarrior
+  const body = isPrince
     ? `
     <path d="M65 94H115L126 151L91 165L54 151Z" fill="${has(2) ? `url(#${id}-metal)` : '#588b86'}" stroke="#334c5f" stroke-width="2"/>
     <path d="M58 141H122V151H58Z" fill="#6b4937"/>
@@ -70,14 +70,14 @@ export function avatar(
     <path d="M82 75Q90 82 98 75" fill="none" stroke="#9b5046" stroke-width="2"/>`;
   const headwear = !has(4)
     ? ''
-    : isWarrior
+    : isPrince
       ? '<path d="M58 57L53 40Q56 12 90 11Q124 12 127 40L122 57L110 47V36H70V47Z" fill="#e5bb53" stroke="#977032" stroke-width="2"/>'
       : `
     <path d="M62 37L58 13L76 23L90 6L104 23L122 13L118 37Z" fill="#f0c45c" stroke="#a57736"/>
     <circle cx="90" cy="24" r="5" fill="#ee8ccd"/>`;
   const weapon = !has(0)
     ? ''
-    : isWarrior
+    : isPrince
       ? `
     <g transform="rotate(16 140 143)">
       <path d="M136 137V59L143 47L150 59V137Z" fill="url(#${id}-metal)"/>
@@ -88,13 +88,13 @@ export function avatar(
     <path d="M140 147V72" stroke="#d5ad63" stroke-width="6"/>
     <path d="M140 54L146 66L159 68L149 77L151 90L140 84L129 90L131 77L121 68L134 66Z" fill="#b7f2ff" stroke="#ebcd7c"/>`;
   const shield =
-    isWarrior && has(1)
+    isPrince && has(1)
       ? `
     <path d="M17 116Q40 103 62 116L59 147Q55 164 40 175Q23 164 20 147Z" fill="#436ca1" stroke="#edc976" stroke-width="4"/>
     <path d="M40 119V160M25 139H55" stroke="#edc976" stroke-width="4"/>`
       : '';
   const necklace =
-    !isWarrior && has(2)
+    !isPrince && has(2)
       ? `
     <path d="M76 96Q90 117 104 96" fill="none" stroke="#ffdc7c" stroke-width="3"/>
     <path d="M90 104L97 113L90 122L83 113Z" fill="#83e5ec"/>`

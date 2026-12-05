@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makePuzzle } from '../src/puzzles.js';
-import { freshState, normalize } from '../src/state.js';
+import {
+  freshState,
+  normalize,
+  switchHero,
+  restartHero,
+} from '../src/state.js';
 import { load, save, profiles, addProfile } from '../src/storage.js';
 
 // Minimal in-memory localStorage for Node.
@@ -65,7 +70,7 @@ test('normalize rejects out-of-range and wrongly typed fields', () => {
   });
   assert.equal(state.realm, 0);
   assert.equal(state.round, 0);
-  assert.equal(state.hero, 'warrior');
+  assert.equal(state.hero, 'prince');
   assert.deepEqual(state.earned, []);
   assert.equal(state.pending, null);
   assert.equal(state.sound, true);
@@ -146,4 +151,60 @@ test('new adventures open on the first realm scene; loaded saves do not', () => 
   assert.equal(normalize({ realm: 2 }).arrival, null);
   assert.equal(normalize({ realm: 2, arrival: 2 }).arrival, 2);
   assert.equal(normalize({ arrival: 9 }).arrival, null);
+});
+
+test('each hero has their own adventure', () => {
+  const prince = { ...freshState(), realm: 3, earned: [0, 1, 2], xp: 900 };
+  const princess = switchHero(prince, 'princess');
+  assert.equal(princess.hero, 'princess');
+  assert.equal(princess.realm, 0);
+  assert.deepEqual(princess.earned, []);
+  assert.equal(princess.xp, 0);
+  assert.equal(princess.parked.prince.realm, 3);
+
+  const back = switchHero({ ...princess, realm: 1 }, 'prince');
+  assert.equal(back.realm, 3);
+  assert.deepEqual(back.earned, [0, 1, 2]);
+  assert.equal(back.parked.princess.realm, 1);
+  assert.equal(back.parked.prince, undefined);
+  assert.equal(switchHero(back, 'prince'), back);
+});
+
+test('a parked adventure survives saving and loading', () => {
+  const state = switchHero(
+    { ...freshState(), realm: 2, earned: [0, 1] },
+    'princess',
+  );
+  const loaded = normalize(JSON.parse(JSON.stringify(state)));
+  assert.equal(loaded.parked.prince.realm, 2);
+  assert.deepEqual(loaded.parked.prince.earned, [0, 1]);
+  assert.equal(loaded.parked.prince.hero, undefined);
+});
+
+test('older saves give their progress to the warrior, now the prince', () => {
+  const state = normalize({ hero: 'warrior', realm: 4, earned: [0, 1, 2, 3] });
+  assert.equal(state.hero, 'prince');
+  assert.equal(state.realm, 4);
+  assert.deepEqual(state.parked, {});
+  assert.deepEqual(switchHero(state, 'princess').earned, []);
+});
+
+test('a parked adventure for the current hero or an unknown one is dropped', () => {
+  const state = normalize({
+    hero: 'princess',
+    parked: { princess: { realm: 2 }, dragon: { realm: 1 }, prince: 'x' },
+  });
+  assert.deepEqual(state.parked, {});
+});
+
+test('starting over resets only the current hero', () => {
+  const state = switchHero(
+    { ...freshState(), realm: 2, earned: [0, 1] },
+    'princess',
+  );
+  const restarted = restartHero({ ...state, realm: 4, sound: false });
+  assert.equal(restarted.hero, 'princess');
+  assert.equal(restarted.realm, 0);
+  assert.equal(restarted.sound, false);
+  assert.equal(restarted.parked.prince.realm, 2);
 });
